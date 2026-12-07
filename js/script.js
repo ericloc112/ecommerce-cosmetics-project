@@ -1,4 +1,3 @@
-
 // ==========================================
 // TEAVENTO - JAVASCRIPT
 // ==========================================
@@ -913,7 +912,6 @@ function getBookings() {
 }
 
 function saveBookings(bookings) {
-
     localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify(bookings)
@@ -1383,3 +1381,370 @@ function initializeWebsite() {
 }
 
 initializeWebsite();
+
+// 19. DEMO ACCOUNT (local browser only; no real authentication)
+function initializeAccount() {
+    const btn = document.getElementById("loginBtn") || document.querySelector(".btn-login");
+    const text = document.getElementById("loginText");
+    const login = $("loginModal"), register = $("registerModal");
+    const lf = $("loginForm"), rf = $("registerForm");
+    if (!btn || !text || !login || !register || !lf || !rf) {
+        console.error("TEAVENTO: missing account HTML elements"); return;
+    }
+    const usersKey = "teaventoDemoUsers", sessionKey = "teaventoCurrentUser";
+    function read(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+        catch { return fallback; }
+    }
+    function users() { const list = read(usersKey, []); return Array.isArray(list) ? list : []; }
+    function current() { const u = read(sessionKey, null); return u && typeof u.name === "string" ? u : null; }
+    function update() {
+        const u = current();
+        text.textContent = u ? u.name.trim().split(/\s+/).slice(-2).join(" ") : "Đăng nhập";
+        btn.title = u ? "Bấm để đăng xuất" : "Đăng nhập tài khoản";
+    }
+    function open(modal) { login.hidden = true; register.hidden = true; modal.hidden = false; }
+    function bind(id, fn) { $(id)?.addEventListener("click", e => { e.preventDefault(); fn(); }); }
+    btn.addEventListener("click", () => {
+        if (current()) {
+            if (confirm("Bạn có muốn đăng xuất không?")) { localStorage.removeItem(sessionKey); update(); }
+        } else open(login);
+    });
+    bind("closeLogin", () => login.hidden = true);
+    bind("closeRegister", () => register.hidden = true);
+    bind("showRegister", () => open(register));
+    bind("showLogin", () => open(login));
+    [login, register].forEach(m => m.addEventListener("click", e => { if (e.target === m) m.hidden = true; }));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { login.hidden = true; register.hidden = true; } });
+    // Fixed demo password only. Never store or request real passwords.
+    const demoPassword = "123456";
+    rf.addEventListener("submit", e => {
+        e.preventDefault();
+        const name = $("registerName").value.trim(), email = $("registerEmail").value.trim().toLowerCase();
+        const password = $("registerPassword").value;
+        if (!name || !email || password !== demoPassword || password !== $("confirmPassword").value) {
+            alert("Vui lòng nhập đầy đủ thông tin và dùng mật khẩu demo 123456 ở cả hai ô."); return;
+        }
+        const list = users();
+        if (list.some(u => u.email === email)) { alert("Email đã đăng ký. Hãy đăng nhập bằng mật khẩu demo 123456."); open(login); return; }
+        list.push({name, email, createdAt: new Date().toISOString()});
+        try { localStorage.setItem(usersKey, JSON.stringify(list)); } catch { alert("Không thể lưu tài khoản demo."); return; }
+        rf.reset(); $("loginEmail").value = email; open(login); alert("Đăng ký tài khoản demo thành công!");
+    });
+    lf.addEventListener("submit", e => {
+        e.preventDefault();
+        const email = $("loginEmail").value.trim().toLowerCase();
+        const u = users().find(u => u.email === email);
+        if (!u || $("loginPassword").value !== demoPassword) { alert("Email chưa đăng ký hoặc sai mật khẩu demo (123456)."); return; }
+        try { localStorage.setItem(sessionKey, JSON.stringify({name:u.name,email:u.email})); } catch { alert("Không thể lưu phiên demo."); return; }
+        lf.reset(); login.hidden = true; update(); alert("Đăng nhập demo thành công!");
+    });
+    $("registerPassword").placeholder = "Mật khẩu demo: 123456";
+    $("loginPassword").placeholder = "Mật khẩu demo: 123456";
+    update();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeAccount);
+else initializeAccount();
+
+/* =================================
+   CUSTOMER FEEDBACK SLIDER
+================================= */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const slider = document.getElementById("feedbackSlider");
+    const prevBtn = document.getElementById("feedbackPrev");
+    const nextBtn = document.getElementById("feedbackNext");
+
+    if (!slider || !prevBtn || !nextBtn) return;
+
+    function getScrollAmount() {
+        const card = slider.querySelector(".feedback-card");
+        return card ? card.offsetWidth + 24 : 0;
+    }
+
+    function nextFeedback() {
+
+        const maxScroll = slider.scrollWidth - slider.clientWidth;
+
+        if (slider.scrollLeft >= maxScroll - 5) {
+            slider.scrollTo({
+                left: 0,
+                behavior: "smooth"
+            });
+        } else {
+            slider.scrollBy({
+                left: getScrollAmount(),
+                behavior: "smooth"
+            });
+        }
+    }
+
+    function prevFeedback() {
+
+        if (slider.scrollLeft <= 5) {
+            slider.scrollTo({
+                left: slider.scrollWidth - slider.clientWidth,
+                behavior: "smooth"
+            });
+        } else {
+            slider.scrollBy({
+                left: -getScrollAmount(),
+                behavior: "smooth"
+            });
+        }
+    }
+
+    nextBtn.addEventListener("click", nextFeedback);
+    prevBtn.addEventListener("click", prevFeedback);
+
+    // Tự động chuyển feedback sau mỗi 4 giây
+
+    let autoSlide;
+
+    function startAutoSlide() {
+        clearInterval(autoSlide);
+
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            autoSlide = setInterval(nextFeedback, 4000);
+        }
+    }
+
+    function stopAutoSlide() {
+        clearInterval(autoSlide);
+    }
+
+    slider.addEventListener("mouseenter", stopAutoSlide);
+    slider.addEventListener("mouseleave", startAutoSlide);
+
+    slider.addEventListener("touchstart", stopAutoSlide);
+    slider.addEventListener("touchend", startAutoSlide);
+
+    startAutoSlide();
+
+});
+document.addEventListener("DOMContentLoaded", function () {
+
+    const feedbackBtn = document.getElementById("openFeedbackModal");
+    const feedbackModal = document.getElementById("feedbackModal");
+
+    if (feedbackBtn && feedbackModal) {
+
+        feedbackBtn.addEventListener("click", function () {
+            feedbackModal.hidden = false;
+        });
+
+    }
+
+});
+// Chức năng chọn sao đánh giá
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const stars = document.querySelectorAll(
+        "#feedbackRating button"
+    );
+
+    const selectedRating = document.getElementById("selectedRating");
+    const ratingText = document.getElementById("ratingText");
+
+    if (!stars.length || !selectedRating || !ratingText) return;
+
+    const ratingLabels = {
+        1: "Rất không hài lòng",
+        2: "Không hài lòng",
+        3: "Bình thường",
+        4: "Hài lòng",
+        5: "Rất hài lòng"
+    };
+
+    function updateRating(rating) {
+
+        selectedRating.value = rating;
+
+        stars.forEach(function (star) {
+
+            const isActive = Number(star.dataset.rating) <= rating;
+
+            star.classList.toggle("active", isActive);
+            star.setAttribute("aria-pressed", String(isActive));
+
+        });
+
+        ratingText.textContent = ratingLabels[rating];
+    }
+
+    stars.forEach(function (star) {
+
+        star.addEventListener("click", function () {
+
+            updateRating(Number(star.dataset.rating));
+
+        });
+
+    });
+
+    updateRating(5);
+
+});
+// Tự động điền tên khách hàng đã đăng nhập
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const feedbackBtn = document.getElementById("openFeedbackModal");
+    const feedbackName = document.getElementById("feedbackName");
+
+    if (!feedbackBtn || !feedbackName) return;
+
+    feedbackBtn.addEventListener("click", function () {
+
+        const user = JSON.parse(
+            localStorage.getItem("teaventoCurrentUser") || "null"
+        );
+
+        if (user && user.name) {
+
+            feedbackName.value = user.name;
+            feedbackName.readOnly = true;
+
+        } else {
+
+            feedbackName.value = "";
+            feedbackName.readOnly = false;
+
+        }
+
+    });
+
+});
+// Lưu và hiển thị đánh giá khách hàng
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("feedbackForm");
+    const modal = document.getElementById("feedbackModal");
+    const firstCard = document.querySelector(".feedback-card");
+
+    if (!form || !modal || !firstCard) return;
+
+    const container = firstCard.parentElement;
+    const feedbackKey = "teaventoFeedbacks";
+
+    let feedbacks = JSON.parse(
+        localStorage.getItem(feedbackKey) || "[]"
+    );
+
+    function renderFeedbacks() {
+
+        container.querySelectorAll(".customer-feedback")
+            .forEach(card => card.remove());
+
+        feedbacks.forEach(function (feedback) {
+
+            const card = document.createElement("div");
+
+            card.className = "feedback-card customer-feedback";
+
+            const initials = feedback.name
+                .trim()
+                .split(/\s+/)
+                .slice(-2)
+                .map(word => word.charAt(0))
+                .join("")
+                .toUpperCase();
+
+            card.innerHTML = `
+                <div class="feedback-stars"></div>
+
+                <p class="feedback-content"></p>
+
+                <div class="feedback-user">
+                    <div class="feedback-avatar"></div>
+
+                    <div>
+                        <h4></h4>
+                        <span></span>
+                    </div>
+                </div>
+            `;
+
+            card.querySelector(".feedback-stars").textContent =
+                "★".repeat(feedback.rating) +
+                "☆".repeat(5 - feedback.rating);
+
+            card.querySelector(".feedback-content").textContent =
+                feedback.message;
+
+            card.querySelector(".feedback-avatar").textContent =
+                initials;
+
+            card.querySelector("h4").textContent =
+                feedback.name;
+
+            card.querySelector(".feedback-user span").textContent =
+                feedback.company || "Khách hàng TEAVENTO";
+
+            container.prepend(card);
+
+        });
+
+    }
+
+    form.addEventListener("submit", function (e) {
+
+        e.preventDefault();
+
+        const name = document
+            .getElementById("feedbackName").value.trim();
+
+        const company = document
+            .getElementById("feedbackCompany").value.trim();
+
+        const rating = Number(document
+            .getElementById("selectedRating").value);
+
+        const message = document
+            .getElementById("feedbackMessage").value.trim();
+
+        if (!name || !message) {
+            alert("Vui lòng nhập đầy đủ thông tin!");
+            return;
+        }
+
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            alert("Vui lòng chọn số sao hợp lệ!");
+            return;
+        }
+
+        const newFeedback = {
+            name: name,
+            company: company,
+            rating: rating,
+            message: message,
+            date: new Date().toISOString()
+        };
+
+        feedbacks.push(newFeedback);
+
+        localStorage.setItem(
+            feedbackKey,
+            JSON.stringify(feedbacks)
+        );
+
+        renderFeedbacks();
+
+        form.reset();
+
+        document.querySelector(
+            '#feedbackRating button[data-rating="5"]'
+        )?.click();
+
+        modal.hidden = true;
+
+        alert("Cảm ơn bạn đã đánh giá dịch vụ TEAVENTO!");
+
+    });
+
+    renderFeedbacks();
+
+});

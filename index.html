@@ -70,6 +70,10 @@
                     <span>|</span>
                     <button type="button" id="langEN">EN</button>
                 </div>
+                <button type="button" class="btn-login" id="loginBtn">
+    <i class="fa-regular fa-user"></i>
+    <span id="loginText">Đăng nhập</span>
+</button>
 
                 <a href="#booking" class="btn btn-primary"
                     data-i18n="bookNow">
@@ -585,6 +589,119 @@
         </section>
 
         <!-- CONTACT -->
+        
+<!-- CUSTOMER FEEDBACK -->
+<section class="feedback-section" id="feedback">
+    <div class="container">
+
+        <div class="feedback-heading">
+            <span class="feedback-subtitle">
+                CUSTOMER TESTIMONIALS
+            </span>
+
+            <h2>Khách hàng nói gì về TEAVENTO?</h2>
+
+            <p>Những trải nghiệm đáng nhớ trong từng sự kiện</p>
+            <small>Đánh giá minh họa dành cho website demo</small>
+        </div>
+
+        <div class="feedback-slider" id="feedbackSlider">
+
+            <!-- Feedback 1 -->
+            <article class="feedback-card">
+                <div class="feedback-stars">★★★★★</div>
+
+                <p>
+                    Tiệc trà được chuẩn bị rất chỉn chu,
+                    món ăn ngon và đội ngũ phục vụ
+                    vô cùng chuyên nghiệp.
+                </p>
+
+                <div class="feedback-customer">
+                    <div class="feedback-avatar">MA</div>
+                    <div>
+                        <h4>Chị Minh Anh</h4>
+                        <span>HR Manager</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Feedback 2 -->
+            <article class="feedback-card">
+                <div class="feedback-stars">★★★★★</div>
+
+                <p>
+                    Không gian sang trọng, thực đơn đa dạng.
+                    Rất phù hợp với các sự kiện doanh nghiệp.
+                </p>
+
+                <div class="feedback-customer">
+                    <div class="feedback-avatar">HN</div>
+                    <div>
+                        <h4>Anh Hoàng Nam</h4>
+                        <span>Event Manager</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Feedback 3 -->
+            <article class="feedback-card">
+                <div class="feedback-stars">★★★★★</div>
+
+                <p>
+                    Quy trình đặt tiệc đơn giản,
+                    tư vấn nhiệt tình và phục vụ đúng giờ.
+                    Tôi rất hài lòng với dịch vụ.
+                </p>
+
+                <div class="feedback-customer">
+                    <div class="feedback-avatar">TV</div>
+                    <div>
+                        <h4>Chị Thanh Vy</h4>
+                        <span>Office Manager</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Feedback 4 -->
+            <article class="feedback-card">
+                <div class="feedback-stars">★★★★★</div>
+
+                <p>
+                    Trải nghiệm tuyệt vời từ khâu tư vấn
+                    đến tổ chức. Chắc chắn sẽ lựa chọn
+                    TEAVENTO cho sự kiện tiếp theo.
+                </p>
+
+                <div class="feedback-customer">
+                    <div class="feedback-avatar">MT</div>
+                    <div>
+                        <h4>Anh Minh Tuấn</h4>
+                        <span>Business Manager</span>
+                    </div>
+                </div>
+            </article>
+
+        </div>
+
+        <div class="feedback-controls">
+            <button type="button" id="feedbackPrev"
+                    aria-label="Đánh giá trước">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+
+            <button type="button" id="feedbackNext"
+                    aria-label="Đánh giá tiếp theo">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+
+         
+
+    </div>
+</section>
+<!-- END CUSTOMER FEEDBACK -->
+
         <section class="section contact" id="contact">
 
             <div class="container">
@@ -844,8 +961,202 @@
 
     <!-- JAVASCRIPT -->
     <script src="js/script.js" defer></script>
+<!-- REGISTER MODAL -->
+<div class="login-modal" id="registerModal" hidden>
 
-</body>
+    <div class="login-box">
+
+        <button type="button" class="login-close"
+                id="closeRegister" aria-label="Đóng">
+            &times;
+        </button>
+
+        <div class="login-brand">
+            <i class="fa-solid fa-mug-hot"></i>
+            <h2>TEAVENTO</h2>
+            <p>ELEVATE EVERY EVENT</p>
+        </div>
+
+        <h2>Đăng ký tài khoản</h2>
+        <p>Trở thành thành viên của TEAVENTO!</p>
+
+        <form id="registerForm">
+
+            <label for="registerName">Họ và tên</label>
+            <input type="text" id="registerName"
+                   placeholder="Nhập họ và tên" required>
+
+            <label for="registerEmail">Email</label>
+            <input type="email" id="registerEmail"
+                   placeholder="Nhập địa chỉ email" required>
+
+            <label for="registerPassword">Mật khẩu</label>
+            <input type="password" id="registerPassword"
+                   placeholder="Tối thiểu 6 ký tự"
+                   minlength="6" required>
+
+            <label for="confirmPassword">Xác nhận mật khẩu</label>
+            <input type="password" id="confirmPassword"
+                   placeholder="Nhập lại mật khẩu" required>
+
+            <button type="submit" class="login-submit">
+                Đăng ký
+            </button>
+
+        </form>
+
+        <div class="login-register">
+            Đã có tài khoản?
+            <a href="#" id="showLogin">Đăng nhập ngay</a>
+        </div>
+
+    </div>
+</div>
+
+<!-- CUSTOMER FEEDBACK MODAL -->
+
+<div class="feedback-modal" id="feedbackModal" hidden>
+
+    <div class="feedback-modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="feedbackTitle">
+
+        <button type="button"
+                class="feedback-close"
+                id="closeFeedbackModal"
+                aria-label="Đóng">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+
+        <div class="feedback-modal-logo">
+            <i class="fa-solid fa-mug-hot"></i>
+            <h2>TEAVENTO</h2>
+            <span>ELEVATE EVERY EVENT</span>
+        </div>
+
+        <h3 id="feedbackTitle">Đánh giá dịch vụ</h3>
+
+        <p class="feedback-modal-description">
+            Chia sẻ trải nghiệm của bạn cùng TEAVENTO!
+        </p>
+
+        <form id="feedbackForm">
+
+            <label for="feedbackName">Họ và tên</label>
+
+            <input type="text"
+                   id="feedbackName"
+                   placeholder="Nhập họ và tên"
+                   maxlength="80"
+                   required>
+
+            <label for="feedbackCompany">
+                Công ty / Chức vụ
+            </label>
+
+            <input type="text"
+                   id="feedbackCompany"
+                   placeholder="Nhập công ty hoặc chức vụ"
+                   maxlength="100">
+
+            <label>Đánh giá của bạn</label>
+
+            <div class="feedback-rating" id="feedbackRating">
+
+                <button type="button" data-rating="1"
+                        aria-label="1 sao">★</button>
+
+                <button type="button" data-rating="2"
+                        aria-label="2 sao">★</button>
+
+                <button type="button" data-rating="3"
+                        aria-label="3 sao">★</button>
+
+                <button type="button" data-rating="4"
+                        aria-label="4 sao">★</button>
+
+                <button type="button" data-rating="5"
+                        aria-label="5 sao">★</button>
+
+            </div>
+
+            <input type="hidden"
+                   id="selectedRating"
+                   value="5">
+
+            <p id="ratingText" class="rating-text">
+                Rất hài lòng
+            </p>
+
+            <label for="feedbackMessage">
+                Nội dung đánh giá
+            </label>
+
+            <textarea id="feedbackMessage"
+                      rows="4"
+                      maxlength="500"
+                      placeholder="Chia sẻ trải nghiệm của bạn..."
+                      required></textarea>
+
+            <button type="submit"
+                    class="feedback-submit">
+                Gửi đánh giá
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- END CUSTOMER FEEDBACK MODAL -->
+
+</body><!-- LOGIN MODAL -->
+<div class="login-modal" id="loginModal" hidden>
+
+    <div class="login-box">
+
+        <button type="button" class="login-close" id="closeLogin">
+            &times;
+        </button>
+
+        <div class="login-brand">
+            <i class="fa-solid fa-mug-hot"></i>
+            <h2>TEAVENTO</h2>
+            <p>ELEVATE EVERY EVENT</p>
+        </div>
+
+        <h2>Đăng nhập tài khoản</h2>
+        <p>Chào mừng bạn quay trở lại!</p>
+
+            <form id="loginForm">
+
+                <label for="loginEmail">Email</label>
+                <input type="email"
+                    id="loginEmail"
+                    placeholder="Nhập địa chỉ email"
+                    required>
+
+                <label for="loginPassword">Mật khẩu</label>
+                <input type="password"
+                    id="loginPassword"
+                    placeholder="Nhập mật khẩu"
+                    required>
+
+                <button type="submit" class="login-submit">
+                    Đăng nhập
+                </button>
+
+            </form>
+
+        <div class="login-register">
+            Chưa có tài khoản?
+            <a href="#" id="showRegister">Đăng ký ngay</a>
+        </div>
+
+    </div>
+</div>
 
 </html>
 

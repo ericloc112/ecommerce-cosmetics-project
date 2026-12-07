@@ -1652,3 +1652,861 @@ a:focus-visible {
         animation: none !important;
     }
 }
+/* ===== LOGIN BUTTON ===== */
+
+.header-actions .btn-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 20px;
+    background: #ffffff;
+    color: #0c3931;
+    border: 1.5px solid #0c3931;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+}
+
+.header-actions .btn-login:hover {
+    background: #0c3931;
+    color: #ffffff;
+}
+
+.header-actions .btn-login i {
+    font-size: 17px;
+}
+
+/* ===== LOGIN BUTTON ===== */
+
+.header-actions .btn-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 20px;
+    background: #ffffff;
+    color: #0c3931;
+    border: 1.5px solid #0c3931;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+}
+
+.header-actions .btn-login:hover {
+    background: #0c3931;
+    color: #ffffff;
+}
+
+.header-actions .btn-login i {
+    font-size: 17px;
+}
+
+/* Responsive login button */
+
+@media (max-width: 768px) {
+    /* ===== LOGIN BUTTON ===== */
+
+.header-actions .btn-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 20px;
+    background: #ffffff;
+    color: #0c3931;
+    border: 1.5px solid #0c3931;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+}
+
+.header-actions .btn-login:hover {
+    background: #0c3931;
+    color: #ffffff;
+}
+
+.btn-login span {
+        display: none;
+    }
+}
+.header-actions .btn-login {
+    width: auto;
+    padding: 0 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.header-actions .btn-login span {
+    display: inline;
+}
+/* =========================
+   LOGIN MODAL
+========================= */
+
+.login-modal[hidden] {
+    display: none !important;
+}
+
+.login-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.login-box {
+    position: relative;
+    background: #ffffff;
+    width: 100%;
+    max-width: 450px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 35px;
+    border-radius: 18px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+    text-align: center;
+}
+
+.login-close {
+    position: absolute;
+    top: 12px;
+    right: 18px;
+    border: none;
+    background: transparent;
+    font-size: 30px;
+    color: #0c3931;
+    cursor: pointer;
+}
+
+.login-brand {
+    margin-bottom: 25px;
+}
+
+.login-brand i {
+    font-size: 42px;
+    color: #b39b65;
+    margin-bottom: 10px;
+}
+
+.login-brand h2 {
+    color: #0c3931;
+    font-size: 32px;
+    letter-spacing: 2px;
+}
+
+.login-brand p {
+    color: #b39b65;
+    font-size: 12px;
+    letter-spacing: 3px;
+}
+
+.login-box > h2 {
+    color: #0c3931;
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.login-box > p {
+    color: #777;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+#loginForm {
+    text-align: left;
+}
+
+#loginForm label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0c3931;
+    margin-bottom: 8px;
+}
+
+#loginForm input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 18px;
+    outline: none;
+}
+
+#loginForm input:focus {
+    border-color: #0c3931;
+}
+
+.login-submit {
+    width: 100%;
+    padding: 15px;
+    background: #0c3931;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.login-submit:hover {
+    background: #175448;
+}
+
+.login-register {
+    margin-top: 22px;
+    font-size: 14px;
+    color: #666666;
+}
+
+.login-register a {
+    color: #a58d55;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.login-register a:hover {
+    text-decoration: underline;
+}
+/* FIX LOGIN MODAL SIZE */
+
+.login-modal {
+    box-sizing: border-box;
+    padding: 20px;
+}
+
+.login-box {
+    box-sizing: border-box;
+    max-width: 420px;
+    max-height: calc(100dvh - 40px);
+    padding: 24px 30px;
+    border-radius: 16px;
+}
+
+.login-brand {
+    margin-bottom: 15px;
+}
+
+.login-brand i {
+    font-size: 30px;
+    margin-bottom: 5px;
+}
+
+.login-brand h2 {
+    font-size: 26px;
+    margin: 0;
+}
+
+.login-brand p {
+    font-size: 10px;
+    margin: 5px 0;
+}
+
+.login-box > h2 {
+    font-size: 22px;
+    margin: 0 0 5px;
+}
+
+.login-box > p {
+    margin-bottom: 18px;
+}
+
+#loginForm input {
+    padding: 11px 14px;
+    margin-bottom: 14px;
+}
+
+.login-submit {
+    padding: 12px;
+}
+
+.login-register {
+    margin-top: 15px;
+}
+
+.login-close {
+    top: 8px;
+    right: 15px;
+    line-height: 1;
+}
+/* REGISTER FORM */
+
+#registerForm {
+    text-align: left;
+}
+
+#registerForm label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0c3931;
+    margin-bottom: 6px;
+}
+
+#registerForm input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 12px;
+    outline: none;
+}
+
+#registerForm input:focus {
+    border-color: #0c3931;
+}
+/* FIX REGISTER MODAL SIZE */
+
+#registerModal .login-box {
+    max-width: 440px;
+    padding: 22px 28px;
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+}
+
+#registerModal .login-brand {
+    margin-bottom: 10px;
+}
+
+#registerModal .login-brand i {
+    font-size: 26px;
+    margin-bottom: 4px;
+}
+
+#registerModal .login-brand h2 {
+    font-size: 24px;
+    margin: 0;
+}
+
+#registerModal .login-brand p {
+    font-size: 9px;
+    margin: 4px 0;
+}
+
+#registerModal .login-box > h2 {
+    font-size: 21px;
+    margin-bottom: 5px;
+}
+
+#registerModal .login-box > p {
+    font-size: 13px;
+    margin-bottom: 14px;
+}
+
+#registerForm label {
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+
+#registerForm input {
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    font-size: 13px;
+}
+
+#registerModal .login-submit {
+    padding: 11px;
+    font-size: 14px;
+}
+
+#registerModal .login-register {
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+/* =================================
+   CUSTOMER FEEDBACK
+================================= */
+
+.feedback-section {
+    padding: 90px 0;
+    background: #f8f7f2;
+}
+
+.feedback-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.feedback-subtitle {
+    color: #b49a58;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 3px;
+}
+
+.feedback-heading h2 {
+    color: #0c3931;
+    font-size: 38px;
+    margin: 15px 0;
+}
+
+.feedback-heading p {
+    color: #777;
+    font-size: 16px;
+}
+
+.feedback-heading small {
+    display: block;
+    margin-top: 8px;
+    color: #777;
+}
+
+/* Feedback Slider */
+
+.feedback-slider {
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 10px 4px 25px;
+}
+
+.feedback-slider::-webkit-scrollbar {
+    display: none;
+}
+
+/* Feedback Card */
+
+.feedback-card {
+    flex: 0 0 calc((100% - 48px) / 3);
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 280px;
+    padding: 30px;
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 20px;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.3s ease;
+}
+
+.feedback-card:hover {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.feedback-stars {
+    color: #d4a437;
+    font-size: 24px;
+    letter-spacing: 4px;
+    margin-bottom: 20px;
+}
+
+.feedback-card p {
+    font-size: 16px;
+    line-height: 1.8;
+    color: #444;
+    margin-bottom: 25px;
+}
+
+/* Customer Information */
+
+.feedback-customer {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: auto;
+}
+
+.feedback-avatar {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #0c3931;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+}
+
+.feedback-customer h4 {
+    color: #0c3931;
+    font-size: 16px;
+    margin: 0 0 4px;
+}
+
+.feedback-customer span {
+    color: #777;
+    font-size: 13px;
+}
+
+/* Slider Controls */
+
+.feedback-controls {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.feedback-controls button {
+    width: 45px;
+    height: 45px;
+    border: 1px solid #0c3931;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #0c3931;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.feedback-controls button:hover {
+    background: #0c3931;
+    color: #ffffff;
+}
+
+.feedback-action {
+    text-align: center;
+    margin-top: 30px;
+}
+
+.feedback-action button {
+    padding: 14px 28px;
+    border-radius: 8px;
+}
+
+/* Responsive - Tablet */
+
+@media (max-width: 1024px) {
+    .feedback-card {
+        flex: 0 0 calc((100% - 24px) / 2);
+    }
+
+    .feedback-heading h2 {
+        font-size: 32px;
+    }
+}
+
+/* Responsive - Mobile */
+
+@media (max-width: 600px) {
+    .feedback-section {
+        padding: 50px 0;
+    }
+
+    .feedback-card {
+        flex: 0 0 100%;
+        padding: 24px;
+    }
+
+    .feedback-heading h2 {
+        font-size: 26px;
+    }
+
+    .feedback-subtitle {
+        font-size: 12px;
+        letter-spacing: 2px;
+    }
+}
+
+/* =================================
+   CUSTOMER FEEDBACK MODAL
+================================= */
+
+.feedback-modal[hidden] {
+    display: none !important;
+}
+
+.feedback-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+
+.feedback-modal-content {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #ffffff;
+    padding: 25px 30px;
+    border-radius: 20px;
+    box-sizing: border-box;
+}
+
+.feedback-close {
+    position: absolute;
+    top: 15px;
+    right: 18px;
+    background: transparent;
+    border: none;
+    font-size: 22px;
+    color: #0c3931;
+    cursor: pointer;
+}
+
+/* Logo */
+
+.feedback-modal-logo {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.feedback-modal-logo i {
+    color: #b49a58;
+    font-size: 32px;
+}
+
+.feedback-modal-logo h2 {
+    color: #0c3931;
+    font-size: 30px;
+    margin: 5px 0;
+}
+
+.feedback-modal-logo span {
+    color: #b49a58;
+    font-size: 10px;
+    letter-spacing: 3px;
+}
+
+.feedback-modal-content h3 {
+    text-align: center;
+    color: #0c3931;
+    font-size: 26px;
+    margin-bottom: 8px;
+}
+
+.feedback-modal-description {
+    text-align: center;
+    color: #777;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+/* Form */
+
+#feedbackForm label {
+    display: block;
+    color: #0c3931;
+    font-weight: 600;
+    font-size: 14px;
+    margin: 12px 0 7px;
+}
+
+#feedbackForm input:not([type="hidden"]),
+#feedbackForm textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+#feedbackForm input:focus,
+#feedbackForm textarea:focus {
+    border-color: #0c3931;
+}
+
+#feedbackForm textarea {
+    resize: vertical;
+}
+
+/* Rating Stars */
+
+.feedback-rating {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.feedback-rating button {
+    background: transparent;
+    border: none;
+    font-size: 34px;
+    color: #cccccc;
+    cursor: pointer;
+    padding: 0;
+    transition: 0.2s;
+}
+
+.feedback-rating button.active,
+.feedback-rating button:hover {
+    color: #d4a437;
+}
+
+.rating-text {
+    text-align: center;
+    font-size: 13px;
+    color: #777;
+    margin: 5px 0 12px;
+}
+
+/* Submit Button */
+
+.feedback-submit {
+    width: 100%;
+    padding: 15px;
+    margin-top: 18px;
+    background: #0c3931;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.feedback-submit:hover {
+    background: #155449;
+}
+
+@media (max-width: 600px) {
+    .feedback-modal-content {
+        padding: 20px;
+    }
+
+    .feedback-modal-content h3 {
+        font-size: 23px;
+    }
+}
+/* Thu gọn cửa sổ đánh giá */
+
+#feedbackModal {
+    padding: 15px;
+}
+
+#feedbackModal .login-box {
+    width: 100%;
+    max-width: 480px;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 22px 28px;
+    border-radius: 20px;
+    box-sizing: border-box;
+}
+
+#feedbackModal h2 {
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+#feedbackModal input,
+#feedbackModal textarea {
+    padding: 10px 14px;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+#feedbackModal textarea {
+    min-height: 80px;
+}
+
+#feedbackModal label {
+    font-size: 14px;
+}
+
+#feedbackModal .login-submit {
+    padding: 12px;
+    font-size: 15px;
+}
+/* Hiệu ứng chọn sao đánh giá */
+
+#feedbackRating button {
+    background: transparent;
+    border: none;
+    color: #cccccc;
+    font-size: 36px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+#feedbackRating button.active {
+    color: #d4a63e;
+}
+
+#feedbackRating button:hover {
+    color: #d4a63e;
+    transform: scale(1.15);
+}
+
+#ratingText {
+    text-align: center;
+    font-size: 14px;
+    color: #777777;
+    margin-top: 8px;
+}
+/* Đánh giá mới của khách hàng */
+
+.customer-feedback .feedback-stars {
+    color: #d4a63e;
+    font-size: 24px;
+    letter-spacing: 3px;
+    margin-bottom: 20px;
+}
+
+.customer-feedback .feedback-content {
+    font-size: 16px;
+    line-height: 1.8;
+    margin-bottom: 24px;
+    overflow-wrap: anywhere;
+}
+
+.customer-feedback .feedback-user {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.customer-feedback .feedback-avatar {
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #0c3931;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+}
+
+.customer-feedback .feedback-user h4 {
+    color: #0c3931;
+    font-size: 16px;
+    margin-bottom: 5px;
+}
+
+.customer-feedback .feedback-user span {
+    color: #777777;
+    font-size: 14px;
+}
