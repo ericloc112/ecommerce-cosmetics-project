@@ -1,0 +1,893 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+        content="TEAVENTO - Website đặt dịch vụ tiệc trà và sự kiện doanh nghiệp.">
+
+    <title>TEAVENTO | Premium Catering & Corporate Events</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- TOP BAR -->
+    <div class="top-bar">
+        <div class="container top-bar-content">
+            <span>
+                <i class="fa-solid fa-envelope"></i>
+                contact@teavento.example
+            </span>
+
+            <span>
+                Premium Catering & Corporate Events
+            </span>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="header" id="header">
+        <div class="container header-content">
+
+            <a href="#home" class="logo">
+                <i class="fa-solid fa-mug-hot"></i>
+                <div>
+                    <h1>TEAVENTO</h1>
+                    <span>ELEVATE EVERY EVENT</span>
+                </div>
+            </a>
+
+            <nav class="navigation" id="navigation">
+                <a href="#home" data-i18n="navHome">Trang chủ</a>
+                <a href="#about" data-i18n="navAbout">Giới thiệu</a>
+                <a href="#services" data-i18n="navServices">Dịch vụ</a>
+                <a href="#booking" data-i18n="navBooking">Đặt tiệc</a>
+                <a href="#history" data-i18n="navHistory">Lịch sử đặt tiệc</a>
+                <a href="#contact" data-i18n="navContact">Liên hệ</a>
+            </nav>
+
+            <div class="header-actions">
+
+                <div class="language-switch">
+                    <button type="button" id="langVI">VN</button>
+                    <span>|</span>
+                    <button type="button" id="langEN">EN</button>
+                </div>
+
+                <a href="#booking" class="btn btn-primary"
+                    data-i18n="bookNow">
+                    Đặt tiệc ngay
+                </a>
+
+                <button type="button" class="menu-toggle"
+                    id="menuToggle" aria-label="Mở menu"
+                    aria-controls="navigation" aria-expanded="false">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+
+            </div>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- HERO BANNER -->
+        <section class="hero" id="home">
+            <div class="hero-overlay"></div>
+
+            <div class="container hero-content">
+
+                <span class="hero-subtitle">
+                    PREMIUM CATERING SERVICE
+                </span>
+
+                <h2 data-i18n="heroTitle">
+                    Tinh tế trong từng bữa tiệc
+                </h2>
+
+                <p data-i18n="heroDescription">
+                    Giải pháp ẩm thực chuyên nghiệp dành riêng
+                    cho tiệc trà, hội nghị và sự kiện doanh nghiệp.
+                </p>
+
+                <div class="hero-buttons">
+                    <a href="#services" class="btn btn-gold"
+                        data-i18n="exploreServices">
+                        Khám phá dịch vụ
+                    </a>
+
+                    <a href="#booking" class="btn btn-outline"
+                        data-i18n="bookNow">
+                        Đặt tiệc ngay
+                    </a>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section class="section about" id="about">
+            <div class="container about-grid">
+
+                <div class="about-image">
+                    <img src="images/about.jpg"
+                        alt="Không gian tiệc TEAVENTO"
+                        loading="lazy">
+                </div>
+
+                <div class="about-content">
+
+                    <span class="section-label">ABOUT US</span>
+
+                    <h2>Về TEAVENTO</h2>
+
+                    <p>
+                        TEAVENTO hướng đến cung cấp giải pháp
+                        tiệc trà và ẩm thực sự kiện chuyên nghiệp
+                        dành cho doanh nghiệp và khách hàng cá nhân.
+                    </p>
+
+                    <p>
+                        Với sự kết hợp giữa ẩm thực, phong cách
+                        trình bày tinh tế và trải nghiệm đặt dịch vụ
+                        thuận tiện, TEAVENTO mong muốn mang đến
+                        những khoảnh khắc đáng nhớ cho mỗi sự kiện.
+                    </p>
+
+                    <a href="#services" class="btn btn-primary">
+                        Tìm hiểu dịch vụ
+                    </a>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- SERVICES -->
+        <section class="section services" id="services">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span class="section-label">OUR SERVICES</span>
+                    <h2 data-i18n="servicesTitle">
+                        Dịch vụ của chúng tôi
+                    </h2>
+                    <p>
+                        Lựa chọn giải pháp ẩm thực phù hợp
+                        với từng sự kiện và ngân sách.
+                    </p>
+                </div>
+
+                <!-- SEARCH AND FILTER -->
+                <div class="service-filters">
+
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+
+                        <input type="search"
+                            id="searchInput"
+                            aria-label="Tìm kiếm dịch vụ"
+                            placeholder="Tìm kiếm dịch vụ...">
+                    </div>
+
+                    <select id="categoryFilter"
+                        aria-label="Lọc danh mục dịch vụ">
+
+                        <option value="all">Tất cả danh mục</option>
+                        <option value="tea-break">Tea Break</option>
+                        <option value="buffet">Buffet</option>
+                        <option value="canape">Canapé</option>
+                        <option value="fine-dining">Fine Dining</option>
+                        <option value="table-service">Table Service</option>
+                        <option value="lunch-box">Lunch Box</option>
+                        <option value="corporate-event">Corporate Event</option>
+
+                    </select>
+
+                    <select id="priceFilter"
+                        aria-label="Lọc khoảng giá">
+
+                        <option value="all">Tất cả mức giá</option>
+                        <option value="under100">Dưới 100.000đ</option>
+                        <option value="100to200">100.000đ - dưới 200.000đ</option>
+                        <option value="200to500">200.000đ - 500.000đ</option>
+                        <option value="over500">Trên 500.000đ</option>
+
+                    </select>
+
+                </div>
+
+                <!-- JavaScript sẽ hiển thị dịch vụ tại đây -->
+                <div class="service-grid" id="serviceGrid"></div>
+
+                <p id="noResults" class="no-results" hidden>
+                    Không tìm thấy dịch vụ phù hợp.
+                </p>
+
+            </div>
+        </section>
+
+        <!-- WHY CHOOSE US -->
+        <section class="section benefits">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span class="section-label">WHY TEAVENTO</span>
+                    <h2>Tại sao chọn TEAVENTO?</h2>
+                </div>
+
+                <div class="benefit-grid">
+
+                    <article class="benefit-card">
+                        <i class="fa-solid fa-utensils"></i>
+                        <h3>Ẩm thực chất lượng</h3>
+                        <p>
+                            Thực đơn đa dạng, phong cách trình bày
+                            tinh tế và phù hợp từng sự kiện.
+                        </p>
+                    </article>
+
+                    <article class="benefit-card">
+                        <i class="fa-solid fa-wallet"></i>
+                        <h3>Chi phí minh bạch</h3>
+                        <p>
+                            Tham khảo đơn giá và tính toán
+                            ngân sách dự kiến ngay trên website.
+                        </p>
+                    </article>
+
+                    <article class="benefit-card">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        <h3>Đặt tiệc thuận tiện</h3>
+                        <p>
+                            Lựa chọn gói tiệc và tạo yêu cầu
+                            đặt dịch vụ chỉ với vài thao tác.
+                        </p>
+                    </article>
+
+                    <article class="benefit-card">
+                        <i class="fa-solid fa-handshake"></i>
+                        <h3>Phong cách chuyên nghiệp</h3>
+                        <p>
+                            Hướng đến trải nghiệm phù hợp
+                            với nhu cầu của từng khách hàng.
+                        </p>
+                    </article>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- BOOKING PROCESS -->
+        <section class="section booking-process">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span class="section-label">HOW IT WORKS</span>
+                    <h2>Quy trình đặt tiệc</h2>
+                </div>
+
+                <div class="process-grid">
+
+                    <article class="process-step">
+                        <span class="step-number">01</span>
+                        <i class="fa-solid fa-list-check"></i>
+                        <h3>Chọn dịch vụ</h3>
+                        <p>Lựa chọn loại tiệc phù hợp.</p>
+                    </article>
+
+                    <article class="process-step">
+                        <span class="step-number">02</span>
+                        <i class="fa-solid fa-calculator"></i>
+                        <h3>Tính chi phí</h3>
+                        <p>Chọn gói và số lượng khách.</p>
+                    </article>
+
+                    <article class="process-step">
+                        <span class="step-number">03</span>
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <h3>Nhập thông tin</h3>
+                        <p>Cung cấp thông tin sự kiện.</p>
+                    </article>
+
+                    <article class="process-step">
+                        <span class="step-number">04</span>
+                        <i class="fa-solid fa-circle-check"></i>
+                        <h3>Xác nhận</h3>
+                        <p>Kiểm tra và lưu yêu cầu.</p>
+                    </article>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- BOOKING FORM -->
+        <section class="section booking" id="booking">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span class="section-label">BOOK YOUR EVENT</span>
+                    <h2 data-i18n="bookingTitle">
+                        Đặt tiệc trực tuyến
+                    </h2>
+                    <p>
+                        Lựa chọn dịch vụ và dự trù ngân sách
+                        cho sự kiện của bạn.
+                    </p>
+                </div>
+
+                <div class="booking-layout">
+
+                    <form id="bookingForm" class="booking-form">
+
+                        <h3>
+                            <i class="fa-solid fa-user"></i>
+                            Thông tin khách hàng
+                        </h3>
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="fullName">Họ và tên *</label>
+                                <input type="text"
+                                    id="fullName"
+                                    name="fullName"
+                                    placeholder="Nhập họ và tên"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="company">Tên doanh nghiệp</label>
+                                <input type="text"
+                                    id="company"
+                                    name="company"
+                                    placeholder="Tên công ty">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="phone">Số điện thoại *</label>
+                                <input type="tel"
+                                    id="phone"
+                                    name="phone"
+                                    pattern="0[0-9]{9}"
+                                    placeholder="Nhập 10 chữ số"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email">Email *</label>
+                                <input type="email"
+                                    id="email"
+                                    name="email"
+                                    placeholder="example@email.com"
+                                    required>
+                            </div>
+
+                        </div>
+
+                        <h3>
+                            <i class="fa-solid fa-calendar-days"></i>
+                            Thông tin sự kiện
+                        </h3>
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="serviceSelect">
+                                    Loại dịch vụ *
+                                </label>
+
+                                <select id="serviceSelect"
+                                    name="service"
+                                    required>
+
+                                    <option value="">
+                                        -- Chọn dịch vụ --
+                                    </option>
+
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="packageSelect">
+                                    Gói dịch vụ *
+                                </label>
+
+                                <select id="packageSelect"
+                                    name="package"
+                                    required>
+
+                                    <option value="">
+                                        -- Chọn gói tiệc --
+                                    </option>
+
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="eventDate">
+                                    Ngày tổ chức *
+                                </label>
+
+                                <input type="date"
+                                    id="eventDate"
+                                    name="eventDate"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="eventTime">
+                                    Giờ tổ chức *
+                                </label>
+
+                                <input type="time"
+                                    id="eventTime"
+                                    name="eventTime"
+                                    required>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="location">
+                                    Địa điểm tổ chức *
+                                </label>
+
+                                <input type="text"
+                                    id="location"
+                                    name="location"
+                                    placeholder="Nhập địa điểm tổ chức"
+                                    required>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="guestCount">
+                                    Số lượng khách *
+                                </label>
+
+                                <input type="number"
+                                    id="guestCount"
+                                    name="guestCount"
+                                    min="1"
+                                    step="1"
+                                    placeholder="Nhập số lượng khách"
+                                    required>
+
+                                <small id="minimumGuest">
+                                    Vui lòng chọn gói dịch vụ.
+                                </small>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="notes">
+                                    Yêu cầu bổ sung
+                                </label>
+
+                                <textarea id="notes"
+                                    name="notes"
+                                    rows="4"
+                                    placeholder="Ghi chú về thực đơn, trang trí hoặc yêu cầu đặc biệt..."></textarea>
+                            </div>
+
+                        </div>
+
+                        <p class="demo-notice">
+                            Đây là website phục vụ học tập.
+                            Vui lòng chỉ nhập thông tin giả lập.
+                        </p>
+
+                        <button type="submit"
+                            class="btn btn-primary btn-full">
+
+                            <i class="fa-solid fa-clipboard-check"></i>
+                            Kiểm tra yêu cầu đặt tiệc
+
+                        </button>
+
+                    </form>
+
+                    <!-- PRICE SUMMARY -->
+                    <aside class="booking-summary">
+
+                        <h3>Chi phí dự kiến</h3>
+
+                        <div class="summary-row">
+                            <span>Dịch vụ</span>
+                            <strong id="summaryService">
+                                Chưa chọn
+                            </strong>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Gói tiệc</span>
+                            <strong id="summaryPackage">
+                                Chưa chọn
+                            </strong>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Đơn giá</span>
+                            <strong id="summaryPrice">0đ</strong>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Số lượng khách</span>
+                            <strong id="summaryGuests">0</strong>
+                        </div>
+
+                        <hr>
+
+                        <div class="summary-total">
+                            <span>Tổng chi phí</span>
+                            <strong id="totalPrice">0đ</strong>
+                        </div>
+
+                        <p class="summary-note">
+                            * Chi phí mang tính tham khảo,
+                            chưa bao gồm các khoản phát sinh
+                            ngoài gói dịch vụ.
+                        </p>
+
+                    </aside>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- BOOKING HISTORY -->
+        <section class="section history" id="history">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span class="section-label">YOUR BOOKINGS</span>
+                    <h2>Lịch sử đặt tiệc</h2>
+                    <p>
+                        Xem lại các yêu cầu đặt dịch vụ
+                        đã được lưu trên trình duyệt này.
+                    </p>
+                </div>
+
+                <div id="bookingHistory"
+                    class="booking-history"
+                    aria-live="polite">
+
+                    <div class="empty-history">
+                        <i class="fa-solid fa-calendar-xmark"></i>
+                        <p>Bạn chưa có yêu cầu đặt tiệc nào.</p>
+
+                        <a href="#booking" class="btn btn-primary">
+                            Đặt tiệc ngay
+                        </a>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- CONTACT -->
+        <section class="section contact" id="contact">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span class="section-label">CONTACT US</span>
+                    <h2>Liên hệ với TEAVENTO</h2>
+                </div>
+
+                <div class="contact-grid">
+
+                    <div class="contact-information">
+
+                        <h3>TEAVENTO CATERING</h3>
+
+                        <p>
+                            Giải pháp tiệc trà và sự kiện
+                            dành cho doanh nghiệp.
+                        </p>
+
+                        <div class="contact-item">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <span>TP. Hồ Chí Minh, Việt Nam</span>
+                        </div>
+
+                        <div class="contact-item">
+                            <i class="fa-solid fa-phone"></i>
+                            <span>Hotline: Đang cập nhật</span>
+                        </div>
+
+                        <div class="contact-item">
+                            <i class="fa-solid fa-envelope"></i>
+                            <span>contact@teavento.example</span>
+                        </div>
+
+                        <div class="contact-item">
+                            <i class="fa-solid fa-clock"></i>
+                            <span>08:00 - 18:00 | Thứ 2 - Chủ nhật</span>
+                        </div>
+
+                    </div>
+
+                    <form id="contactForm" class="contact-form">
+
+                        <h3>Yêu cầu tư vấn</h3>
+
+                        <div class="form-group">
+                            <label for="contactName">Họ và tên *</label>
+                            <input type="text"
+                                id="contactName"
+                                name="contactName"
+                                placeholder="Họ và tên"
+                                required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="contactEmail">Email *</label>
+                            <input type="email"
+                                id="contactEmail"
+                                name="contactEmail"
+                                placeholder="Email"
+                                required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="contactMessage">
+                                Nội dung tư vấn *
+                            </label>
+
+                            <textarea id="contactMessage"
+                                name="contactMessage"
+                                rows="4"
+                                placeholder="Bạn cần tư vấn về dịch vụ nào?"
+                                required></textarea>
+                        </div>
+
+                        <button type="submit"
+                            class="btn btn-primary btn-full">
+                            Gửi yêu cầu mô phỏng
+                        </button>
+
+                        <p id="contactStatus" role="status"></p>
+
+                    </form>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <div class="container footer-grid">
+
+            <div class="footer-brand">
+
+                <h2>TEAVENTO</h2>
+                <span>ELEVATE EVERY EVENT</span>
+
+                <p>
+                    Tinh tế trong từng bữa tiệc.
+                    Chuyên nghiệp trong từng trải nghiệm.
+                </p>
+
+            </div>
+
+            <div class="footer-links">
+                <h3>Liên kết nhanh</h3>
+                <a href="#home">Trang chủ</a>
+                <a href="#about">Giới thiệu</a>
+                <a href="#services">Dịch vụ</a>
+                <a href="#booking">Đặt tiệc</a>
+                <a href="#history">Lịch sử đặt tiệc</a>
+            </div>
+
+            <div class="footer-links">
+                <h3>Dịch vụ</h3>
+                <a href="#services">Tea Break</a>
+                <a href="#services">Buffet</a>
+                <a href="#services">Canapé</a>
+                <a href="#services">Fine Dining</a>
+                <a href="#services">Corporate Event</a>
+            </div>
+
+            <div class="footer-contact">
+                <h3>Thông tin liên hệ</h3>
+                <p>TP. Hồ Chí Minh, Việt Nam</p>
+                <p>contact@teavento.example</p>
+                <p>Hotline: Đang cập nhật</p>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            <p>© 2026 TEAVENTO. All rights reserved.</p>
+            <p>Đồ án môn Phát triển ứng dụng thương mại điện tử.</p>
+        </div>
+
+    </footer>
+
+    <!-- SERVICE DETAIL MODAL -->
+    <dialog id="serviceModal" class="modal">
+
+        <div class="modal-content">
+
+            <button type="button"
+                class="modal-close"
+                id="closeServiceModal"
+                aria-label="Đóng chi tiết dịch vụ">
+
+                <i class="fa-solid fa-xmark"></i>
+
+            </button>
+
+            <div id="serviceDetail"></div>
+
+        </div>
+
+    </dialog>
+
+    <!-- BOOKING CONFIRMATION MODAL -->
+    <dialog id="confirmationModal" class="modal">
+
+        <div class="modal-content">
+
+            <button type="button"
+                class="modal-close"
+                id="closeConfirmationModal"
+                aria-label="Đóng xác nhận">
+
+                <i class="fa-solid fa-xmark"></i>
+
+            </button>
+
+            <h2>Xác nhận yêu cầu đặt tiệc</h2>
+
+            <div id="confirmationDetails"></div>
+
+            <div class="modal-actions">
+
+                <button type="button"
+                    id="editBooking"
+                    class="btn btn-secondary">
+
+                    Chỉnh sửa
+
+                </button>
+
+                <button type="button"
+                    id="confirmBooking"
+                    class="btn btn-primary">
+
+                    Xác nhận yêu cầu
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+    <!-- BOOKING DETAIL MODAL -->
+    <dialog id="historyModal" class="modal">
+
+        <div class="modal-content">
+
+            <button type="button"
+                id="closeHistoryModal"
+                class="modal-close"
+                aria-label="Đóng lịch sử đặt tiệc">
+
+                <i class="fa-solid fa-xmark"></i>
+
+            </button>
+
+            <h2>Chi tiết yêu cầu đặt tiệc</h2>
+
+            <div id="historyDetail"></div>
+
+        </div>
+
+    </dialog>
+
+    <!-- FLOATING CONTACT -->
+    <div class="floating-contact">
+
+        <a href="#contact" aria-label="Liên hệ tư vấn">
+            <i class="fa-solid fa-comments"></i>
+        </a>
+
+        <a href="#booking" aria-label="Đặt tiệc">
+            <i class="fa-solid fa-calendar-check"></i>
+        </a>
+
+    </div>
+
+    <!-- BACK TO TOP -->
+    <button type="button"
+        id="backToTop"
+        class="back-to-top"
+        aria-label="Về đầu trang">
+
+        <i class="fa-solid fa-arrow-up"></i>
+
+    </button>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="toast"
+        role="status" aria-live="polite"></div>
+
+    <noscript>
+        Vui lòng bật JavaScript để sử dụng chức năng đặt tiệc.
+    </noscript>
+
+    <!-- JAVASCRIPT -->
+    <script src="js/script.js" defer></script>
+
+</body>
+
+</html>
+
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+        content="TEAVENTO - Website đặt dịch vụ tiệc trà và sự kiện doanh nghiệp.">
+
+    <title>TEAVENTO | Premium Catering & Corporate Events</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- TOP BAR -->
+    <div class="top-bar">
+        <div class="container top-bar-content">
+            <span>
+                <i class="fa-solid fa-envelope"></i>
+                contact@teavento.example
+            </span>
+
+            <span>
+                Premium Catering & Corporate Events
+            </span>
+        </div>
+    </div>
