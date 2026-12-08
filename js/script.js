@@ -1,8 +1,6 @@
-
 // ==========================================
 // TEAVENTO - JAVASCRIPT
 // ==========================================
-
 "use strict";
 
 // ==========================================
@@ -11,141 +9,171 @@
 
 const services = [
     {
-        id: "tea-break",
-        name: "Tea Break",
-        image: "images/tea-break.jpg",
-        description: "Tiệc trà nhẹ dành cho hội nghị, hội thảo và đào tạo nội bộ.",
+        
+                id: "tea-break",
+        name: "Tea Break ngày Tết",
+        image: "images/tet-tea-break.jpg",
+        description: "Tiệc trà đầu xuân với bánh ngọt, trái cây và thức uống được trình bày sang trọng.",
         minimum: 20,
+        leadTime: "48 giờ",
+        unit: "khách",
         menu: [
-            "Bánh ngọt các loại",
-            "Bánh sandwich",
+            "Bánh tart trái cây",
+            "Bánh croissant",
+            "Mini sandwich",
+            "Macaron",
             "Trái cây theo mùa",
-            "Trà và cà phê",
-            "Nước trái cây"
+            "Trà hoa và cà phê",
+            "Nước ép trái cây"
         ],
         packages: [
-            { name: "Basic", price: 89000 },
-            { name: "Premium", price: 149000 },
-            { name: "Luxury", price: 229000 }
+            { name: "Basic", price: 149000 },
+            { name: "Premium", price: 199000 },
+            { name: "Luxury", price: 249000 }
         ]
     },
     {
         id: "buffet",
-        name: "Buffet",
-        image: "images/buffet.jpg",
-        description: "Tiệc tự chọn đa dạng món ăn dành cho sự kiện doanh nghiệp.",
+        name: "Buffet tất niên",
+        image: "images/tet-buffet.jpg",
+        description: "Tiệc buffet cuối năm với thực đơn Á - Âu đa dạng, phù hợp cho doanh nghiệp.",
         minimum: 30,
+        leadTime: "72 giờ",
+        unit: "khách",
         menu: [
+            "Gỏi tôm thịt",
             "Salad khai vị",
-            "Súp",
-            "Món chính Á - Âu",
-            "Món nướng",
-            "Tráng miệng",
+            "Súp hải sản",
+            "Bò sốt tiêu đen",
+            "Tôm nướng bơ tỏi",
+            "Gà quay mật ong",
+            "Cơm chiên hải sản",
+            "Bánh ngọt và trái cây",
             "Nước uống"
         ],
         packages: [
-            { name: "Basic", price: 249000 },
-            { name: "Premium", price: 349000 },
-            { name: "Luxury", price: 499000 }
+            { name: "Basic", price: 379000 },
+            { name: "Premium", price: 499000 },
+            { name: "Luxury", price: 599000 }
         ]
     },
     {
         id: "canape",
-        name: "Canapé",
-        image: "images/canape.jpg",
-        description: "Tiệc nhẹ với các món ăn nhỏ được trình bày tinh tế.",
-        minimum: 20,
+        name: "Finger Food cao cấp",
+        image: "images/tet-finger-food.jpg",
+        description: "Tiệc nhẹ sang trọng dành cho các buổi gặp gỡ, giao lưu và tổng kết cuối năm.",
+        minimum: 30,
+        leadTime: "48 giờ",
+        unit: "khách",
         menu: [
-            "Mini sandwich",
+            "Mini burger bò",
             "Canapé cá hồi",
-            "Bánh tart",
-            "Finger food",
-            "Trái cây",
-            "Mocktail"
+            "Tart tôm sốt kem",
+            "Bánh mì nướng phô mai",
+            "Xiên gà nướng",
+            "Trái cây tươi",
+            "Mocktail trái cây"
         ],
         packages: [
-            { name: "Basic", price: 159000 },
-            { name: "Premium", price: 229000 },
-            { name: "Luxury", price: 329000 }
+            { name: "Basic", price: 199000 },
+            { name: "Premium", price: 269000 },
+            { name: "Luxury", price: 359000 }
         ]
     },
     {
         id: "fine-dining",
-        name: "Fine Dining",
-        image: "images/fine-dining.jpg",
-        description: "Trải nghiệm ẩm thực cao cấp cho các sự kiện đặc biệt.",
-        minimum: 10,
+        name: "Gala Dinner",
+        image: "images/tet-gala-dinner.jpg",
+        description: "Tiệc tối cao cấp dành cho lễ vinh danh, tri ân đối tác và sự kiện cuối năm.",
+        minimum: 30,
+        leadTime: "5 ngày",
+        unit: "khách",
         menu: [
-            "Khai vị cao cấp",
-            "Súp đặc biệt",
-            "Món chính",
-            "Bò hoặc hải sản",
-            "Tráng miệng",
+            "Salad cá hồi",
+            "Súp kem nấm",
+            "Bò bít tết sốt vang",
+            "Tôm nướng phô mai",
+            "Cá hồi áp chảo",
+            "Rau củ nướng",
+            "Bánh mousse",
             "Thức uống"
         ],
         packages: [
-            { name: "Basic", price: 499000 },
-            { name: "Premium", price: 699000 },
+            { name: "Basic", price: 599000 },
+            { name: "Premium", price: 799000 },
             { name: "Luxury", price: 999000 }
         ]
     },
     {
         id: "table-service",
-        name: "Table Service",
-        image: "images/table-service.jpg",
-        description: "Dịch vụ tiệc phục vụ tại bàn với thực đơn đa dạng.",
+        name: "Tiệc khai xuân",
+        image: "images/tet-khai-xuan.jpg",
+        description: "Bữa tiệc đầu năm mang hương vị Tết truyền thống, cầu chúc một năm mới thịnh vượng.",
         minimum: 30,
+        leadTime: "72 giờ",
+        unit: "khách",
         menu: [
-            "Khai vị",
-            "Súp hải sản",
-            "Món thịt",
-            "Món cá",
-            "Rau củ",
-            "Tráng miệng"
+            "Bánh chưng và bánh tét",
+            "Gỏi ngó sen tôm thịt",
+            "Chả giò vàng giòn",
+            "Thịt kho trứng",
+            "Gà hấp lá chanh",
+            "Canh khổ qua",
+            "Dưa món",
+            "Mứt Tết và trái cây",
+            "Trà và nước uống"
         ],
         packages: [
-            { name: "Basic", price: 299000 },
-            { name: "Premium", price: 449000 },
-            { name: "Luxury", price: 599000 }
+            { name: "Basic", price: 249000 },
+            { name: "Premium", price: 399000 },
+            { name: "Luxury", price: 549000 }
         ]
     },
     {
         id: "lunch-box",
-        name: "Lunch Box",
-        image: "images/lunch-box.jpg",
-        description: "Suất ăn tiện lợi dành cho nhân viên và sự kiện doanh nghiệp.",
-        minimum: 20,
+        name: "Hộp quà Tết doanh nghiệp",
+        image: "images/tet-gift-box.jpg",
+        description: "Hộp quà Tết sang trọng dành tặng nhân viên, khách hàng và đối tác.",
+        minimum: 10,
+        leadTime: "5 ngày",
+        unit: "hộp",
         menu: [
-            "Cơm hoặc mì",
-            "Món chính",
-            "Rau củ",
-            "Canh",
-            "Trái cây"
+            "Trà cao cấp",
+            "Hạt điều rang",
+            "Hạt hạnh nhân",
+            "Bánh quy bơ",
+            "Mứt trái cây",
+            "Thiệp chúc Tết",
+            "Hộp quà cao cấp"
         ],
         packages: [
-            { name: "Basic", price: 65000 },
-            { name: "Premium", price: 95000 },
-            { name: "Luxury", price: 139000 }
+            { name: "Basic", price: 299000 },
+            { name: "Premium", price: 499000 },
+            { name: "Luxury", price: 799000 }
         ]
     },
     {
-        id: "corporate-event",
-        name: "Corporate Event",
-        image: "images/corporate-event.jpg",
-        description: "Giải pháp ẩm thực cho hội nghị, lễ khai trương và sự kiện doanh nghiệp.",
+               id: "corporate-event",
+        name: "Year End Party",
+        image: "images/tet-year-end-party.jpg",
+        description: "Giải pháp tiệc tất niên trọn gói giúp doanh nghiệp tổng kết năm và gắn kết đội ngũ.",
         minimum: 50,
+        leadTime: "7 ngày",
+        unit: "khách",
         menu: [
             "Tiệc chào đón",
-            "Tea Break",
-            "Buffet",
-            "Tráng miệng",
+            "Welcome Drink",
+            "Finger Food",
+            "Buffet Á - Âu",
+            "Hải sản và món nướng",
+            "Bánh ngọt tráng miệng",
             "Thức uống",
-            "Trang trí khu vực tiệc"
+            "Trang trí khu vực tiệc theo concept Tết"
         ],
         packages: [
-            { name: "Basic", price: 199000 },
-            { name: "Premium", price: 399000 },
-            { name: "Luxury", price: 699000 }
+            { name: "Basic", price: 399000 },
+            { name: "Premium", price: 599000 },
+            { name: "Luxury", price: 899000 }
         ]
     }
 ];
@@ -270,7 +298,7 @@ function renderServices(data = services) {
 
         const card = document.createElement("article");
 
-        card.className = "service-card";
+                card.className = "service-card";
 
         card.innerHTML = `
             <div class="service-image">
@@ -282,7 +310,7 @@ function renderServices(data = services) {
                 >
 
                 <span class="service-badge">
-                    TEAVENTO
+                    TẾT 2027
                 </span>
 
             </div>
@@ -295,13 +323,18 @@ function renderServices(data = services) {
                     ${service.description}
                 </p>
 
-                <div class="service-price">
-                    Từ ${formatCurrency(service.packages[0].price)}/khách
-                </div>
-
                 <div class="service-minimum">
                     <i class="fa-solid fa-users"></i>
-                    Tối thiểu ${service.minimum} khách
+                    Tối thiểu ${service.minimum} ${service.unit || "khách"}
+                </div>
+
+                <div class="service-leadtime">
+                    <i class="fa-solid fa-clock"></i>
+                    Đặt trước ${service.leadTime || "48 giờ"}
+                </div>
+
+                <div class="service-price">
+                    Từ ${formatCurrency(service.packages[0].price)}/${service.unit || "khách"}
                 </div>
 
                 <div class="service-actions">
@@ -312,7 +345,7 @@ function renderServices(data = services) {
                         data-action="detail"
                         data-id="${service.id}"
                     >
-                        Chi tiết
+                        Xem thực đơn
                     </button>
 
                     <button
@@ -321,7 +354,7 @@ function renderServices(data = services) {
                         data-action="book"
                         data-id="${service.id}"
                     >
-                        Đặt tiệc
+                        ${service.unit === "hộp" ? "Đặt quà ngay" : "Đặt tiệc ngay"}
                     </button>
 
                 </div>
@@ -405,58 +438,127 @@ function openServiceDetail(id) {
 
     $("serviceDetail").innerHTML = `
 
-        <img
-            src="${service.image}"
-            alt="${service.name}"
-        >
+        <div class="tet-detail-image">
+            <img
+                src="${service.image}"
+                alt="${service.name}"
+            >
 
-        <h2>${service.name}</h2>
+            <span class="tet-detail-badge">
+                TẾT COLLECTION 2027
+            </span>
+        </div>
 
-        <p>${service.description}</p>
+        <div class="tet-detail-intro">
 
-        <p>
-            <strong>Số khách tối thiểu:</strong>
-            ${service.minimum} khách
-        </p>
+            <h2>${service.name}</h2>
 
-        <h3>Thực đơn tham khảo</h3>
-
-        <ul>
-            ${service.menu.map(item =>
-                `<li>${item}</li>`
-            ).join("")}
-        </ul>
-
-        <h3>Lựa chọn gói tiệc</h3>
-
-        <div class="package-grid">
-
-            ${service.packages.map(item => `
-
-                <article class="package-card">
-
-                    <h4>${item.name}</h4>
-
-                    <p class="package-price">
-                        ${formatCurrency(item.price)}
-                    </p>
-
-                    <p>Đơn giá trên mỗi khách</p>
-
-                    <button
-                        type="button"
-                        class="btn btn-primary btn-full"
-                        data-service="${service.id}"
-                        data-package="${item.name}"
-                    >
-                        Chọn gói
-                    </button>
-
-                </article>
-
-            `).join("")}
+            <p>${service.description}</p>
 
         </div>
+
+        <div class="tet-detail-info">
+
+            <div class="tet-info-item">
+
+                <i class="fa-solid fa-users"></i>
+
+                <strong>
+                    ${service.minimum} ${service.unit || "khách"}
+                </strong>
+
+                <span>Số lượng tối thiểu</span>
+
+            </div>
+
+            <div class="tet-info-item">
+
+                <i class="fa-solid fa-clock"></i>
+
+                <strong>
+                    ${service.leadTime || "48 giờ"}
+                </strong>
+
+                <span>Thời gian đặt trước</span>
+
+            </div>
+
+            <div class="tet-info-item">
+
+                <i class="fa-solid fa-wallet"></i>
+
+                <strong>
+                    ${formatCurrency(service.packages[0].price)}
+                </strong>
+
+                <span>Giá từ mỗi ${service.unit || "khách"}</span>
+
+            </div>
+
+        </div>
+        <h3 class="tet-detail-heading">
+    <i class="fa-solid fa-utensils"></i>
+    Thực đơn tham khảo
+</h3>
+
+<ul class="tet-menu-list">
+    ${service.menu.map(item => `
+        <li>
+            <i class="fa-solid fa-circle-check"></i>
+            <span>${item}</span>
+        </li>
+    `).join("")}
+</ul>
+
+<h3 class="tet-detail-heading">
+    <i class="fa-solid fa-gift"></i>
+    Lựa chọn gói dịch vụ
+</h3>
+
+<div class="package-grid tet-package-grid">
+
+    ${service.packages.map(item => `
+
+        <article class="package-card ${item.name === "Premium" ? "featured-package" : ""}">
+
+            ${item.name === "Premium" ? `
+                <span class="package-badge">
+                    GÓI ĐỀ XUẤT
+                </span>
+            ` : ""}
+
+            <h4>${item.name}</h4>
+
+            <p class="package-price">
+                ${formatCurrency(item.price)}
+            </p>
+
+            <p class="package-unit">
+                /${service.unit || "khách"}
+            </p>
+
+            <p class="package-description">
+                ${item.name === "Basic"
+                    ? "Tiết kiệm và tinh tế"
+                    : item.name === "Premium"
+                    ? "Cân bằng chi phí và trải nghiệm"
+                    : "Trải nghiệm ẩm thực cao cấp"}
+            </p>
+
+            <button
+                type="button"
+                class="btn btn-primary btn-full"
+                data-service="${service.id}"
+                data-package="${item.name}"
+            >
+                Chọn gói
+            </button>
+
+        </article>
+
+    `).join("")}
+
+</div>
 
         <p style="margin-top:20px">
             Giá và thực đơn mang tính minh họa
@@ -537,15 +639,33 @@ function populatePackages() {
 
     if (!service) {
 
-        guestCount.min = 1;
+    guestCount.min = 1;
 
-        $("minimumGuest").textContent =
-            "Vui lòng chọn gói dịch vụ.";
+    $("quantityLabel").textContent =
+        "Số lượng khách *";
 
-        updateSummary();
+    guestCount.placeholder =
+        "Nhập số lượng khách";
 
-        return;
-    }
+    $("minimumGuest").textContent =
+        "Vui lòng chọn gói dịch vụ.";
+
+    updateSummary();
+
+    return;
+}
+
+const quantityUnit = service.unit || "khách";
+
+$("quantityLabel").textContent =
+    quantityUnit === "hộp"
+        ? "Số lượng hộp quà *"
+        : "Số lượng khách *";
+
+guestCount.placeholder =
+    quantityUnit === "hộp"
+        ? "Nhập số lượng hộp quà"
+        : "Nhập số lượng khách";
 
     service.packages.forEach(item => {
 
@@ -554,17 +674,17 @@ function populatePackages() {
         option.value = item.name;
 
         option.textContent =
-            `${item.name} - ${formatCurrency(item.price)}/khách`;
+            `${item.name} - ${formatCurrency(item.price)}/${quantityUnit}`;
 
         packageSelect.appendChild(option);
     });
 
     guestCount.min = service.minimum;
 
-    $("minimumGuest").textContent =
-        `Tối thiểu ${service.minimum} khách.`;
+$("minimumGuest").textContent =
+    `Tối thiểu ${service.minimum} ${quantityUnit}.`;
 
-    updateSummary();
+updateSummary();
 }
 
 function selectService(id, packageName) {
@@ -616,6 +736,10 @@ function updateSummary() {
 
     const selectedPackage = getSelectedPackage();
 
+    const quantityUnit = service
+        ? service.unit || "khách"
+        : "khách";
+
     const inputGuests = Number(guestCount.value);
 
     const guests =
@@ -638,14 +762,41 @@ function updateSummary() {
             : "Chưa chọn";
 
     $("summaryPrice").textContent =
-        formatCurrency(price);
+        `${formatCurrency(price)}/${quantityUnit}`;
 
-    $("summaryGuests").textContent = guests;
+    $("summaryGuests").textContent =
+        `${guests} ${quantityUnit}`;
 
     $("totalPrice").textContent =
         formatCurrency(total);
-}
 
+    // Kiểm tra số lượng tối thiểu
+
+    const minimumGuest = $("minimumGuest");
+
+    if (service && guests < service.minimum) {
+
+        minimumGuest.textContent =
+            `Vui lòng nhập tối thiểu ${service.minimum} ${quantityUnit}.`;
+
+        minimumGuest.style.color = "#c62828";
+
+    } else if (service) {
+
+        minimumGuest.textContent =
+            `Tối thiểu ${service.minimum} ${quantityUnit}. Số lượng hợp lệ.`;
+
+        minimumGuest.style.color = "#2e7d32";
+
+    } else {
+
+        minimumGuest.textContent =
+            "Vui lòng chọn gói dịch vụ.";
+
+        minimumGuest.style.color = "#777777";
+
+    }
+}
 // ==========================================
 // 09. BOOKING VALIDATION
 // ==========================================
@@ -669,6 +820,43 @@ bookingForm.addEventListener("submit", event => {
     const email = $("email").value.trim();
 
     const location = $("location").value.trim();
+    // Kiem tra dich vu va goi dat tiec
+
+if (!service || !selectedPackage) {
+
+    showToast(
+        "Vui lòng chọn dịch vụ và gói đặt tiệc.",
+        "error"
+    );
+
+    return;
+}
+
+const quantityUnit = service.unit || "khách";
+
+// Kiem tra so luong hop le
+
+if (!Number.isInteger(guests) || guests <= 0) {
+
+    showToast(
+        `Vui lòng nhập số lượng ${quantityUnit} hợp lệ.`,
+        "error"
+    );
+
+    return;
+}
+
+// Kiem tra so luong toi thieu
+
+if (guests < service.minimum) {
+
+    showToast(
+        `Dịch vụ yêu cầu tối thiểu ${service.minimum} ${quantityUnit}.`,
+        "error"
+    );
+
+    return;
+}
 
     if (!fullName || !location) {
 
@@ -684,27 +872,6 @@ bookingForm.addEventListener("submit", event => {
 
         showToast(
             "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.",
-            "error"
-        );
-
-        return;
-    }
-
-    if (!service || !selectedPackage) {
-
-        showToast(
-            "Vui lòng chọn dịch vụ và gói tiệc.",
-            "error"
-        );
-
-        return;
-    }
-
-    if (!Number.isInteger(guests) ||
-        guests < service.minimum) {
-
-        showToast(
-            `Số lượng khách tối thiểu là ${service.minimum}.`,
             "error"
         );
 
@@ -752,6 +919,8 @@ bookingForm.addEventListener("submit", event => {
 
         guests: guests,
 
+        unit: quantityUnit,
+
         total: selectedPackage.price * guests,
 
         eventDate: eventDate.value,
@@ -786,6 +955,10 @@ function detailRow(label, value) {
     `;
 }
 
+function bookingUnit(booking) {
+    return booking.unit || (booking.serviceId === "lunch-box" && booking.serviceName === "Hộp quà Tết doanh nghiệp" ? "hộp" : "khách");
+}
+
 function bookingDetails(booking) {
 
     return `
@@ -807,11 +980,11 @@ function bookingDetails(booking) {
 
         ${detailRow("Gói tiệc", booking.packageName)}
 
-        ${detailRow("Số lượng khách", booking.guests)}
+        ${detailRow("Số lượng", `${booking.guests} ${bookingUnit(booking)}`)}
 
         ${detailRow(
             "Đơn giá",
-            formatCurrency(booking.price)
+            `${formatCurrency(booking.price)}/${bookingUnit(booking)}`
         )}
 
         ${detailRow(
@@ -913,7 +1086,6 @@ function getBookings() {
 }
 
 function saveBookings(bookings) {
-
     localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify(bookings)
@@ -1005,8 +1177,8 @@ function renderBookingHistory() {
                 </p>
 
                 <p>
-                    <strong>Số lượng khách:</strong>
-                    ${escapeHTML(booking.guests)}
+                    <strong>Số lượng:</strong>
+                    ${escapeHTML(booking.guests)} ${escapeHTML(bookingUnit(booking))}
                 </p>
 
                 <p>
@@ -1230,11 +1402,11 @@ const translations = {
         navHistory: "Lịch sử đặt tiệc",
         navContact: "Liên hệ",
         bookNow: "Đặt tiệc ngay",
-        heroTitle: "Tinh tế trong từng bữa tiệc",
+        heroTitle: "Tất niên trọn vị – Khai xuân thịnh vượng",
         heroDescription:
-            "Giải pháp ẩm thực chuyên nghiệp dành riêng cho tiệc trà, hội nghị và sự kiện doanh nghiệp.",
-        exploreServices: "Khám phá dịch vụ",
-        servicesTitle: "Dịch vụ của chúng tôi",
+            "Giải pháp tiệc và ẩm thực trọn gói cho doanh nghiệp: Tiệc tất niên, Tea Break, Buffet, Finger Food và Hộp quà Tết.",
+        exploreServices: "Xem menu Tết",
+        servicesTitle: "Thực đơn tiệc Tết 2027",
         bookingTitle: "Đặt tiệc trực tuyến"
     },
 
@@ -1383,3 +1555,436 @@ function initializeWebsite() {
 }
 
 initializeWebsite();
+
+// 19. DEMO ACCOUNT (local browser only; no real authentication)
+function initializeAccount() {
+    const btn = document.getElementById("loginBtn") || document.querySelector(".btn-login");
+    const text = document.getElementById("loginText");
+    const login = $("loginModal"), register = $("registerModal");
+    const lf = $("loginForm"), rf = $("registerForm");
+    if (!btn || !text || !login || !register || !lf || !rf) {
+        console.error("TEAVENTO: missing account HTML elements"); return;
+    }
+    const usersKey = "teaventoDemoUsers", sessionKey = "teaventoCurrentUser";
+    function read(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+        catch { return fallback; }
+    }
+    function users() { const list = read(usersKey, []); return Array.isArray(list) ? list : []; }
+    function current() { const u = read(sessionKey, null); return u && typeof u.name === "string" ? u : null; }
+    function update() {
+        const u = current();
+        text.textContent = u ? u.name.trim().split(/\s+/).slice(-2).join(" ") : "Đăng nhập";
+        btn.title = u ? "Bấm để đăng xuất" : "Đăng nhập tài khoản";
+    }
+    function open(modal) { login.hidden = true; register.hidden = true; modal.hidden = false; }
+    function bind(id, fn) { $(id)?.addEventListener("click", e => { e.preventDefault(); fn(); }); }
+    btn.addEventListener("click", () => {
+        if (current()) {
+            if (confirm("Bạn có muốn đăng xuất không?")) { localStorage.removeItem(sessionKey); update(); }
+        } else open(login);
+    });
+    bind("closeLogin", () => login.hidden = true);
+    bind("closeRegister", () => register.hidden = true);
+    bind("showRegister", () => open(register));
+    bind("showLogin", () => open(login));
+    [login, register].forEach(m => m.addEventListener("click", e => { if (e.target === m) m.hidden = true; }));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { login.hidden = true; register.hidden = true; } });
+    // Fixed demo password only. Never store or request real passwords.
+    const demoPassword = "123456";
+    rf.addEventListener("submit", e => {
+        e.preventDefault();
+        const name = $("registerName").value.trim(), email = $("registerEmail").value.trim().toLowerCase();
+        const password = $("registerPassword").value;
+        if (!name || !email || password !== demoPassword || password !== $("confirmPassword").value) {
+            alert("Vui lòng nhập đầy đủ thông tin và dùng mật khẩu demo 123456 ở cả hai ô."); return;
+        }
+        const list = users();
+        if (list.some(u => u.email === email)) { alert("Email đã đăng ký. Hãy đăng nhập bằng mật khẩu demo 123456."); open(login); return; }
+        list.push({name, email, createdAt: new Date().toISOString()});
+        try { localStorage.setItem(usersKey, JSON.stringify(list)); } catch { alert("Không thể lưu tài khoản demo."); return; }
+        rf.reset(); $("loginEmail").value = email; open(login); alert("Đăng ký tài khoản demo thành công!");
+    });
+    lf.addEventListener("submit", e => {
+        e.preventDefault();
+        const email = $("loginEmail").value.trim().toLowerCase();
+        const u = users().find(u => u.email === email);
+        if (!u || $("loginPassword").value !== demoPassword) { alert("Email chưa đăng ký hoặc sai mật khẩu demo (123456)."); return; }
+        try { localStorage.setItem(sessionKey, JSON.stringify({name:u.name,email:u.email})); } catch { alert("Không thể lưu phiên demo."); return; }
+        lf.reset(); login.hidden = true; update(); alert("Đăng nhập demo thành công!");
+    });
+    $("registerPassword").placeholder = "Mật khẩu demo: 123456";
+    $("loginPassword").placeholder = "Mật khẩu demo: 123456";
+    update();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeAccount);
+else initializeAccount();
+
+/* =================================
+   CUSTOMER FEEDBACK SLIDER
+================================= */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const slider = document.getElementById("feedbackSlider");
+    const prevBtn = document.getElementById("feedbackPrev");
+    const nextBtn = document.getElementById("feedbackNext");
+
+    if (!slider || !prevBtn || !nextBtn) return;
+
+    function getScrollAmount() {
+        const card = slider.querySelector(".feedback-card");
+        return card ? card.offsetWidth + 24 : 0;
+    }
+
+    function nextFeedback() {
+
+        const maxScroll = slider.scrollWidth - slider.clientWidth;
+
+        if (slider.scrollLeft >= maxScroll - 5) {
+            slider.scrollTo({
+                left: 0,
+                behavior: "smooth"
+            });
+        } else {
+            slider.scrollBy({
+                left: getScrollAmount(),
+                behavior: "smooth"
+            });
+        }
+    }
+
+    function prevFeedback() {
+
+        if (slider.scrollLeft <= 5) {
+            slider.scrollTo({
+                left: slider.scrollWidth - slider.clientWidth,
+                behavior: "smooth"
+            });
+        } else {
+            slider.scrollBy({
+                left: -getScrollAmount(),
+                behavior: "smooth"
+            });
+        }
+    }
+
+    nextBtn.addEventListener("click", nextFeedback);
+    prevBtn.addEventListener("click", prevFeedback);
+
+    // Tự động chuyển feedback sau mỗi 4 giây
+
+    let autoSlide;
+
+    function startAutoSlide() {
+        clearInterval(autoSlide);
+
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            autoSlide = setInterval(nextFeedback, 4000);
+        }
+    }
+
+    function stopAutoSlide() {
+        clearInterval(autoSlide);
+    }
+
+    slider.addEventListener("mouseenter", stopAutoSlide);
+    slider.addEventListener("mouseleave", startAutoSlide);
+
+    slider.addEventListener("touchstart", stopAutoSlide);
+    slider.addEventListener("touchend", startAutoSlide);
+
+    startAutoSlide();
+
+});
+document.addEventListener("DOMContentLoaded", function () {
+
+    const feedbackBtn = document.getElementById("openFeedbackModal");
+    const feedbackModal = document.getElementById("feedbackModal");
+
+    if (feedbackBtn && feedbackModal) {
+
+        feedbackBtn.addEventListener("click", function () {
+            feedbackModal.hidden = false;
+        });
+
+    }
+
+});
+// Chức năng chọn sao đánh giá
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const stars = document.querySelectorAll(
+        "#feedbackRating button"
+    );
+
+    const selectedRating = document.getElementById("selectedRating");
+    const ratingText = document.getElementById("ratingText");
+
+    if (!stars.length || !selectedRating || !ratingText) return;
+
+    const ratingLabels = {
+        1: "Rất không hài lòng",
+        2: "Không hài lòng",
+        3: "Bình thường",
+        4: "Hài lòng",
+        5: "Rất hài lòng"
+    };
+
+    function updateRating(rating) {
+
+        selectedRating.value = rating;
+
+        stars.forEach(function (star) {
+
+            const isActive = Number(star.dataset.rating) <= rating;
+
+            star.classList.toggle("active", isActive);
+            star.setAttribute("aria-pressed", String(isActive));
+
+        });
+
+        ratingText.textContent = ratingLabels[rating];
+    }
+
+    stars.forEach(function (star) {
+
+        star.addEventListener("click", function () {
+
+            updateRating(Number(star.dataset.rating));
+
+        });
+
+    });
+
+    updateRating(5);
+
+});
+// Tự động điền tên khách hàng đã đăng nhập
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const feedbackBtn = document.getElementById("openFeedbackModal");
+    const feedbackName = document.getElementById("feedbackName");
+
+    if (!feedbackBtn || !feedbackName) return;
+
+    feedbackBtn.addEventListener("click", function () {
+
+        const user = JSON.parse(
+            localStorage.getItem("teaventoCurrentUser") || "null"
+        );
+
+        if (user && user.name) {
+
+            feedbackName.value = user.name;
+            feedbackName.readOnly = true;
+
+        } else {
+
+            feedbackName.value = "";
+            feedbackName.readOnly = false;
+
+        }
+
+    });
+
+});
+// Lưu và hiển thị đánh giá khách hàng
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("feedbackForm");
+    const modal = document.getElementById("feedbackModal");
+    const firstCard = document.querySelector(".feedback-card");
+
+    if (!form || !modal || !firstCard) return;
+
+    const container = firstCard.parentElement;
+    const feedbackKey = "teaventoFeedbacks";
+
+    let feedbacks = JSON.parse(
+        localStorage.getItem(feedbackKey) || "[]"
+    );
+
+    function renderFeedbacks() {
+
+        container.querySelectorAll(".customer-feedback")
+            .forEach(card => card.remove());
+
+        feedbacks.forEach(function (feedback) {
+
+            const card = document.createElement("div");
+
+            card.className = "feedback-card customer-feedback";
+
+            const initials = feedback.name
+                .trim()
+                .split(/\s+/)
+                .slice(-2)
+                .map(word => word.charAt(0))
+                .join("")
+                .toUpperCase();
+
+            card.innerHTML = `
+                <div class="feedback-stars"></div>
+
+                <p class="feedback-content"></p>
+
+                <div class="feedback-user">
+                    <div class="feedback-avatar"></div>
+
+                    <div>
+                        <h4></h4>
+                        <span></span>
+                    </div>
+                </div>
+            `;
+
+            card.querySelector(".feedback-stars").textContent =
+                "★".repeat(feedback.rating) +
+                "☆".repeat(5 - feedback.rating);
+
+            card.querySelector(".feedback-content").textContent =
+                feedback.message;
+
+            card.querySelector(".feedback-avatar").textContent =
+                initials;
+
+            card.querySelector("h4").textContent =
+                feedback.name;
+
+            card.querySelector(".feedback-user span").textContent =
+                feedback.company || "Khách hàng TEAVENTO";
+
+            container.prepend(card);
+
+        });
+
+    }
+
+    form.addEventListener("submit", function (e) {
+
+        e.preventDefault();
+
+        const name = document
+            .getElementById("feedbackName").value.trim();
+
+        const company = document
+            .getElementById("feedbackCompany").value.trim();
+
+        const rating = Number(document
+            .getElementById("selectedRating").value);
+
+        const message = document
+            .getElementById("feedbackMessage").value.trim();
+
+        if (!name || !message) {
+            alert("Vui lòng nhập đầy đủ thông tin!");
+            return;
+        }
+
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            alert("Vui lòng chọn số sao hợp lệ!");
+            return;
+        }
+
+        const newFeedback = {
+            name: name,
+            company: company,
+            rating: rating,
+            message: message,
+            date: new Date().toISOString()
+        };
+
+        feedbacks.push(newFeedback);
+
+        localStorage.setItem(
+            feedbackKey,
+            JSON.stringify(feedbacks)
+        );
+
+        renderFeedbacks();
+
+        form.reset();
+
+        document.querySelector(
+            '#feedbackRating button[data-rating="5"]'
+        )?.click();
+
+        modal.hidden = true;
+
+        alert("Cảm ơn bạn đã đánh giá dịch vụ TEAVENTO!");
+
+    });
+
+    renderFeedbacks();
+
+});
+// TET 2027 - FALLING FLOWERS
+
+(function () {
+    function createTetFlowers() {
+        const hero = document.querySelector(".hero");
+
+        if (!hero || hero.querySelector(".tet-flowers")) return;
+
+        const container = document.createElement("div");
+
+        container.className = "tet-flowers";
+        container.setAttribute("aria-hidden", "true");
+
+        hero.appendChild(container);
+
+        for (let i = 0; i < 18; i++) {
+            const flower = document.createElement("span");
+
+            flower.className = "tet-flower";
+            flower.textContent = "✿";
+
+            flower.style.left = Math.random() * 100 + "%";
+
+            flower.style.fontSize =
+                12 + Math.random() * 14 + "px";
+
+            flower.style.animationDuration =
+                7 + Math.random() * 8 + "s";
+
+            flower.style.animationDelay =
+                -Math.random() * 15 + "s";
+
+            container.appendChild(flower);
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener(
+            "DOMContentLoaded",
+            createTetFlowers
+        );
+    } else {
+        createTetFlowers();
+    }
+})();
+/* ==============================
+   TET 2027 - CATEGORY FILTER
+================================ */
+
+document.querySelectorAll(".category-tab").forEach(tab => {
+
+    tab.addEventListener("click", function () {
+
+        document.querySelectorAll(".category-tab").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        this.classList.add("active");
+
+        categoryFilter.value = this.dataset.category;
+
+        filterServices();
+
+    });
+
+});
