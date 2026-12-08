@@ -6,18 +6,18 @@
 /* 01. VARIABLES */
 
 :root {
-    --primary: #0B3732;
-    --primary-dark: #062722;
-    --secondary: #B29A69;
-    --gold-light: #D6C39A;
-    --background: #F8F6F0;
+    --primary: #850D1C;
+    --primary-dark: #590811;
+    --secondary: #D4AF37;
+    --gold-light: #FFE4A1;
+    --background: #FFF8EC;
     --white: #FFFFFF;
     --text: #333333;
     --muted: #777777;
-    --border: #E3E3E3;
+    --border: #E8DCC8;
     --success: #198754;
     --danger: #DC3545;
-    --shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    --shadow: 0 8px 30px rgba(89, 8, 17, 0.08);
     --radius: 12px;
     --transition: 0.3s ease;
 }
@@ -331,13 +331,14 @@ a:focus-visible {
 
 .hero {
     position: relative;
-    min-height: 620px;
+    min-height: 550px;
     display: flex;
     align-items: center;
-    background-color: var(--primary);
-    background-image: url("../images/hero.jpg");
+    background-color: #850D1C;
+    background-image: url("../images/tet-banner.jpg");
     background-size: cover;
-    background-position: center;
+    background-position: center right;
+    background-repeat: no-repeat;
     overflow: hidden;
 }
 
@@ -355,8 +356,9 @@ a:focus-visible {
 .hero-content {
     position: relative;
     z-index: 1;
-    color: var(--white);
+    color: #FFF5DF;
     padding: 80px 0;
+    width: 100%;
 }
 
 .hero-subtitle {
@@ -369,10 +371,12 @@ a:focus-visible {
 }
 
 .hero h2 {
-    font-size: clamp(42px, 6vw, 76px);
-    max-width: 800px;
+    font-size: clamp(36px, 4vw, 60px);
+    max-width: 650px;
     line-height: 1.2;
     margin-bottom: 25px;
+    color: #FFE4A1;
+    font-weight: 700;
 }
 
 .hero p {
@@ -1416,8 +1420,14 @@ a:focus-visible {
     }
 
     .hero-overlay {
-        background: rgba(6, 39, 34, 0.72);
-    }
+    background: linear-gradient(
+        90deg,
+        rgba(100, 5, 15, 0.95) 0%,
+        rgba(100, 5, 15, 0.75) 35%,
+        rgba(100, 5, 15, 0.15) 65%,
+        rgba(100, 5, 15, 0) 100%
+    );
+}
 
     .hero-content {
         text-align: center;
@@ -2509,4 +2519,1389 @@ a:focus-visible {
 .customer-feedback .feedback-user span {
     color: #777777;
     font-size: 14px;
+}
+/* TET 2027 - HERO BANNER */
+
+.hero-content p {
+    max-width: 580px;
+    color: #FFF5DF;
+    font-size: 18px;
+    line-height: 1.7;
+}
+
+.hero .btn-gold {
+    background: linear-gradient(135deg, #FFE08A, #D4AF37);
+    color: #780D19;
+    border: none;
+    border-radius: 30px;
+    font-weight: 700;
+}
+
+.hero .btn-gold:hover {
+    background: #FFE8A3;
+}
+
+.hero .btn-outline {
+    border: 1px solid #E9C76B;
+    color: #FFE4A1;
+    border-radius: 30px;
+}
+
+.hero .btn-outline:hover {
+    background: #D4AF37;
+    color: #780D19;
+}
+
+@media (max-width: 768px) {
+    .hero {
+        min-height: 500px;
+        background-position: center;
+    }
+
+    .hero-content {
+        padding: 60px 0;
+    }
+
+    .hero h2 {
+        font-size: 36px;
+    }
+
+    .hero-content p {
+        font-size: 16px;
+    }
+
+    .hero-overlay {
+        background: rgba(100, 5, 15, 0.78);
+    }
+}
+/* TEAVENTO TET 2027 - HERO UPDATE */
+
+.hero {
+    background-color: #850D1C;
+    background-image: url("../images/tet-banner.jpg");
+    background-position: center right;
+    background-size: cover;
+}
+
+.hero .hero-overlay {
+    background: linear-gradient(
+        90deg,
+        rgba(100, 5, 15, 0.95) 0%,
+        rgba(100, 5, 15, 0.65) 35%,
+        rgba(100, 5, 15, 0) 70%
+    );
+}
+
+.hero .hero-content {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 80px 5%;
+}
+
+.hero .hero-content h2 {
+    max-width: 600px;
+    font-size: clamp(36px, 4vw, 58px);
+    color: #FFE4A1;
+}
+
+.hero .hero-content p {
+    max-width: 530px;
+}
+
+@media (max-width: 768px) {
+    .hero .hero-content {
+        padding: 50px 6%;
+    }
+
+    .hero .hero-content h2 {
+        font-size: 34px;
+    }
+
+    .hero .hero-overlay {
+        background: rgba(100, 5, 15, 0.78);
+    }
+}
+/* TET 2027 - BANNER LAYOUT */
+
+.hero {
+    min-height: 520px;
+    background-color: #850D1C;
+    background-size: auto 100%;
+    background-position: right center;
+    background-repeat: no-repeat;
+}
+
+.hero .hero-overlay {
+    background: linear-gradient(
+        90deg,
+        #750A16 0%,
+        #850D1C 25%,
+        rgba(133, 13, 28, 0.95) 35%,
+        rgba(133, 13, 28, 0.5) 48%,
+        rgba(133, 13, 28, 0) 65%
+    );
+}
+
+.hero .hero-content {
+    padding: 65px 5%;
+}
+
+.hero .hero-content h2 {
+    max-width: 520px;
+    font-size: clamp(32px, 3.5vw, 52px);
+    line-height: 1.25;
+}
+
+.hero .hero-content p {
+    max-width: 460px;
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+    .hero {
+        min-height: 500px;
+        background-size: cover;
+        background-position: center;
+    }
+
+    .hero .hero-overlay {
+        background: rgba(100, 5, 15, 0.8);
+    }
+
+    .hero .hero-content {
+        padding: 50px 6%;
+    }
+
+    .hero .hero-content h2 {
+        font-size: 34px;
+    }
+}   
+/* TET 2027 - SMOOTH BANNER */
+
+.hero .hero-overlay {
+    background: linear-gradient(
+        90deg,
+        #850D1C 0%,
+        #850D1C 44%,
+        rgba(133, 13, 28, 0.85) 47%,
+        rgba(133, 13, 28, 0.35) 53%,
+        transparent 60%
+    );
+}
+
+@media (max-width: 768px) {
+    .hero .hero-overlay {
+        background: rgba(100, 5, 15, 0.8);
+    }
+}
+/* TET 2027 - FALLING FLOWERS */
+
+.tet-flowers {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.tet-flower {
+    position: absolute;
+    top: -40px;
+    color: #FFD34F;
+    opacity: 0.8;
+    animation: tetFlowerFall linear infinite;
+}
+
+@keyframes tetFlowerFall {
+    0% {
+        transform: translateY(-40px) rotate(0deg);
+    }
+
+    100% {
+        transform: translateY(110vh) rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tet-flowers {
+        display: none;
+    }
+}
+/* ==============================
+   TET 2027 - SERVICE CARD
+================================ */
+
+.service-card {
+    border: 1px solid #eadbc1;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #ffffff;
+    transition: all 0.3s ease;
+}
+
+.service-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 30px rgba(128, 13, 30, 0.15);
+}
+
+.service-badge {
+    background: linear-gradient(135deg, #ffe39a, #d4af37);
+    color: #800d1e;
+    font-weight: 700;
+    border-radius: 6px;
+    letter-spacing: 1px;
+}
+
+.service-minimum,
+.service-leadtime {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #777777;
+    margin-bottom: 10px;
+}
+
+.service-minimum i,
+.service-leadtime i {
+    color: #b58b36;
+    width: 18px;
+}
+
+.service-price {
+    color: #8b1024;
+    font-size: 24px;
+    font-weight: 700;
+    border-top: 1px solid #eee3d2;
+    padding-top: 15px;
+    margin-top: 18px;
+    margin-bottom: 20px;
+}
+
+.service-actions .btn {
+    border-radius: 8px;
+}
+/* ==============================
+   TET 2027 - CATEGORY TABS
+================================ */
+
+.category-tabs {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 30px;
+}
+
+.category-tab {
+    padding: 13px 24px;
+    border: 1px solid #e4d4b5;
+    border-radius: 50px;
+    background: #ffffff;
+    color: #850d23;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.category-tab:hover {
+    background: #fff0cf;
+    border-color: #d4af37;
+}
+
+.category-tab.active {
+    background: #850d23;
+    color: #ffffff;
+    border-color: #850d23;
+    box-shadow: 0 4px 12px rgba(133, 13, 35, 0.15);
+}
+
+@media (max-width: 768px) {
+    .category-tabs {
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 12px;
+    }
+
+    .category-tab {
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding: 10px 18px;
+        font-size: 14px;
+    }
+}
+/* Hide old category dropdown */
+
+#categoryFilter {
+    display: none;
+}
+
+.service-filters {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+}
+
+@media (max-width: 768px) {
+    .service-filters {
+        grid-template-columns: 1fr;
+    }
+}
+/* ==============================
+   TET 2027 - SERVICE DETAIL
+================================ */
+
+.tet-detail-heading {
+    color: #850d23;
+    font-size: 24px;
+    margin-top: 30px;
+    margin-bottom: 20px;
+}
+
+.tet-detail-heading i {
+    color: #b99736;
+    margin-right: 8px;
+}
+
+.tet-menu-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    list-style: none;
+    padding: 0;
+    margin: 20px 0 30px;
+}
+
+.tet-menu-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    background: #fcf7eb;
+    border: 1px solid #eee2ca;
+    border-radius: 10px;
+}
+
+.tet-menu-list li i {
+    color: #b99736;
+}
+
+.tet-package-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 30px;
+}
+
+.tet-package-grid .package-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 30px 16px 20px;
+    background: #ffffff;
+    border: 1px solid #e4d4b5;
+    border-radius: 16px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.tet-package-grid .package-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(133, 13, 35, 0.12);
+}
+
+.tet-package-grid .package-card h4 {
+    color: #850d23;
+    font-size: 24px;
+    margin-bottom: 15px;
+}
+
+.tet-package-grid .package-price {
+    color: #850d23;
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.package-unit {
+    color: #777777;
+    font-size: 14px;
+}
+
+.package-description {
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 15px 0 20px;
+    flex: 1;
+}
+
+.tet-package-grid .featured-package {
+    background: linear-gradient(145deg, #850d23, #580812);
+    border: 2px solid #d4af37;
+    color: #ffffff;
+}
+
+.tet-package-grid .featured-package h4,
+.tet-package-grid .featured-package .package-price {
+    color: #ffe29a;
+}
+
+.featured-package .package-unit,
+.featured-package .package-description {
+    color: #ffffff;
+}
+
+.package-badge {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #ffe29a, #d4af37);
+    color: #850d23;
+    padding: 6px 16px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.featured-package .btn {
+    background: linear-gradient(135deg, #ffe29a, #d4af37);
+    color: #850d23;
+    border: none;
+}
+
+@media (max-width: 768px) {
+    .tet-menu-list {
+        grid-template-columns: 1fr;
+    }
+
+    .tet-package-grid {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+}
+/* ==============================
+   TET 2027 - DETAIL OVERVIEW
+================================ */
+
+.tet-detail-image {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 16px;
+}
+
+.tet-detail-image img {
+    display: block;
+    width: 100%;
+    height: 300px;
+    object-fit: cover;
+    border-radius: 16px;
+}
+
+.tet-detail-badge {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    padding: 10px 18px;
+    background: linear-gradient(135deg, #ffe29a, #d4af37);
+    color: #850d23;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border-radius: 30px;
+}
+
+.tet-detail-intro {
+    margin: 25px 0;
+}
+
+.tet-detail-intro h2 {
+    color: #850d23;
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.tet-detail-intro p {
+    color: #666666;
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.tet-detail-info {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin: 25px 0;
+}
+
+.tet-info-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    padding: 22px 12px;
+    background: #fff8ec;
+    border: 1px solid #eadbc1;
+    border-radius: 14px;
+}
+
+.tet-info-item i {
+    font-size: 26px;
+    color: #b99736;
+}
+
+.tet-info-item strong {
+    font-size: 20px;
+    color: #850d23;
+}
+
+.tet-info-item span {
+    font-size: 13px;
+    color: #777777;
+}
+
+@media (max-width: 768px) {
+
+    .tet-detail-image img {
+        height: 220px;
+    }
+
+    .tet-detail-intro h2 {
+        font-size: 26px;
+    }
+
+    .tet-detail-info {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+}
+/* ==============================
+   TET 2027 - BOOKING FORM
+================================ */
+
+#bookingForm {
+    background: #fffdf8;
+    border: 1px solid #e4d4b5;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 8px 30px rgba(133, 13, 35, 0.08);
+}
+
+#bookingForm h3 {
+    color: #850d23;
+    font-size: 22px;
+    padding-bottom: 15px;
+    margin-top: 25px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #e4d4b5;
+}
+
+#bookingForm h3:first-child {
+    margin-top: 0;
+}
+
+#bookingForm h3 i {
+    color: #b99736;
+    margin-right: 8px;
+}
+
+#bookingForm .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+#bookingForm .form-group label {
+    display: block;
+    color: #850d23;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+#bookingForm input:not([type="checkbox"]):not([type="radio"]),
+#bookingForm select,
+#bookingForm textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px;
+    border: 1px solid #e4d4b5;
+    border-radius: 10px;
+    background: #ffffff;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+#bookingForm input:focus,
+#bookingForm select:focus,
+#bookingForm textarea:focus {
+    outline: none;
+    border-color: #b99736;
+    box-shadow: 0 0 0 3px rgba(185, 151, 54, 0.15);
+}
+
+#bookingForm button[type="submit"] {
+    width: 100%;
+    background: linear-gradient(135deg, #850d23, #580812);
+    color: #ffe29a;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#bookingForm button[type="submit"]:hover {
+    background: #a4162d;
+    box-shadow: 0 5px 15px rgba(133, 13, 35, 0.2);
+}
+
+@media (max-width: 768px) {
+    #bookingForm {
+        padding: 18px;
+    }
+
+    #bookingForm .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #bookingForm h3 {
+        font-size: 20px;
+    }
+}
+/* ==============================
+   TET 2027 - BOOKING SUMMARY
+================================ */
+
+#summaryService,
+#summaryPackage,
+#summaryPrice,
+#summaryGuests {
+    color: #850d23;
+    font-weight: 600;
+}
+
+#totalPrice {
+    display: block;
+    color: #850d23;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.booking-summary {
+    background: linear-gradient(
+        145deg,
+        #fffdf8,
+        #fff2d6
+    );
+    border: 1px solid #d4af37;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 8px 25px rgba(133, 13, 35, 0.08);
+}
+
+.booking-summary h3 {
+    color: #850d23;
+    font-size: 24px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #d4af37;
+}
+
+.booking-summary h3 i {
+    color: #b99736;
+    margin-right: 8px;
+}
+
+.booking-summary .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 0;
+    border-bottom: 1px solid #eadbc1;
+}
+
+.booking-summary .summary-total {
+    margin-top: 20px;
+    padding: 20px;
+    background: #850d23;
+    border: 1px solid #d4af37;
+    border-radius: 12px;
+    color: #ffffff;
+}
+
+.booking-summary .summary-total #totalPrice {
+    color: #ffe29a;
+}
+
+@media (max-width: 768px) {
+
+    .booking-summary {
+        padding: 18px;
+    }
+
+    #totalPrice {
+        font-size: 28px;
+    }
+
+}
+/* =================================
+   TET 2027 - LOGIN & REGISTER
+================================= */
+
+#loginBtn,
+.btn-login {
+    background: #a6192e;
+    color: #ffffff;
+    border: 1px solid #d4af37;
+    border-radius: 30px;
+    transition: all 0.3s ease;
+}
+
+#loginBtn:hover,
+.btn-login:hover {
+    background: #781323;
+    color: #f5d98b;
+}
+
+#loginModal h2,
+#registerModal h2 {
+    color: #a6192e;
+    font-weight: 700;
+    text-align: center;
+}
+
+#loginModal label,
+#registerModal label {
+    color: #70202b;
+    font-weight: 600;
+}
+
+#loginModal input,
+#registerModal input {
+    background: #fffcf6;
+    border: 1px solid #e4d2ad;
+    border-radius: 10px;
+    padding: 13px;
+}
+
+#loginModal input:focus,
+#registerModal input:focus {
+    outline: none;
+    border-color: #d4af37;
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+}
+
+#loginForm button[type="submit"],
+#registerForm button[type="submit"] {
+    background: linear-gradient(
+        135deg, #a6192e, #781323
+    );
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-weight: 600;
+    width: 100%;
+    cursor: pointer;
+}
+
+#loginForm button[type="submit"]:hover,
+#registerForm button[type="submit"]:hover {
+    background: #c62828;
+}
+
+#showRegister,
+#showLogin {
+    color: #a6192e;
+    font-weight: 600;
+}
+/* TET 2027 - ACCOUNT MODAL */
+
+#closeLogin,
+#closeRegister {
+    color: #a6192e;
+    transition: all 0.3s ease;
+}
+
+#closeLogin:hover,
+#closeRegister:hover {
+    color: #d4af37;
+    transform: rotate(90deg);
+}
+
+#loginModal input:-webkit-autofill,
+#registerModal input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #fffcf6 inset;
+    -webkit-text-fill-color: #333333;
+}
+/* =================================
+   TET 2027 - CUSTOMER FEEDBACK
+================================= */
+
+.feedback-card {
+    background: #ffffff;
+    border: 1px solid #e9d5ad;
+    border-radius: 20px;
+    box-shadow: 0 6px 20px rgba(100, 20, 30, 0.08);
+    transition: all 0.3s ease;
+}
+
+.feedback-card:hover {
+    border-color: #d4af37;
+    transform: translateY(-5px);
+}
+
+.feedback-stars {
+    color: #d4af37;
+    letter-spacing: 3px;
+}
+
+.feedback-content {
+    color: #555555;
+    line-height: 1.8;
+}
+
+.feedback-avatar {
+    background: linear-gradient(
+        135deg, #a6192e, #781323
+    );
+    color: #ffffff;
+    border: 2px solid #d4af37;
+}
+
+.feedback-user h4 {
+    color: #a6192e;
+}
+
+.feedback-user span {
+    color: #888888;
+}
+
+#feedbackPrev,
+#feedbackNext {
+    background: #ffffff;
+    color: #a6192e;
+    border: 1px solid #d4af37;
+}
+
+#feedbackPrev:hover,
+#feedbackNext:hover {
+    background: #a6192e;
+    color: #ffffff;
+}
+
+#openFeedbackModal {
+    background: #a6192e;
+    color: #ffffff;
+    border: 1px solid #d4af37;
+    border-radius: 30px;
+}
+
+#openFeedbackModal:hover {
+    background: #781323;
+}
+/* TET 2027 - FEEDBACK FINAL STYLE */
+
+section:has(#feedbackSlider) {
+    background: #fff8ee;
+}
+
+section:has(#feedbackSlider) h2 {
+    color: #a6192e !important;
+}
+
+.feedback-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e9d5ad;
+}
+
+.feedback-card .feedback-user {
+    margin-top: auto;
+    padding-top: 24px;
+}
+
+.feedback-card .feedback-user h4 {
+    color: #a6192e !important;
+}
+
+.feedback-card .feedback-avatar,
+.customer-feedback .feedback-avatar {
+    background: linear-gradient(
+        135deg, #a6192e, #781323
+    ) !important;
+    color: #ffffff;
+    border: 2px solid #d4af37;
+}
+
+.feedback-card .feedback-stars {
+    color: #c9a227;
+}
+
+.feedback-card .feedback-content {
+    line-height: 1.8;
+    flex-grow: 1;
+}
+/* =================================
+   TET 2027 - FEEDBACK MODAL
+================================= */
+
+#feedbackModal h2,
+#feedbackModal h3 {
+    color: #a6192e;
+}
+
+#feedbackModal label {
+    color: #70202b;
+    font-weight: 600;
+}
+
+#feedbackModal input,
+#feedbackModal textarea {
+    background: #fffcf6;
+    border: 1px solid #e4d2ad;
+    border-radius: 12px;
+    padding: 14px;
+}
+
+#feedbackModal input:focus,
+#feedbackModal textarea:focus {
+    outline: none;
+    border-color: #d4af37;
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+}
+
+#feedbackRating button {
+    color: #d8d8d8;
+    transition: all 0.2s ease;
+}
+
+#feedbackRating button.active {
+    color: #d4af37;
+}
+
+#feedbackRating button:hover {
+    color: #d4af37;
+    transform: scale(1.15);
+}
+
+#ratingText {
+    color: #a6192e;
+    font-weight: 600;
+}
+
+#feedbackForm button[type="submit"] {
+    background: linear-gradient(
+        135deg, #a6192e, #781323
+    );
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    padding: 15px;
+    width: 100%;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#feedbackForm button[type="submit"]:hover {
+    background: #c62828;
+}
+/* =================================
+   TET 2027 - ABOUT SECTION
+================================= */
+
+#about {
+    background: #fff8ee;
+}
+
+#about h2 {
+    color: #a6192e;
+}
+
+#about .about-image img {
+    border-radius: 24px;
+    border: 2px solid #d4af37;
+    box-shadow: 0 12px 30px rgba(100, 20, 30, 0.12);
+}
+
+.tet-about-features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 28px 0;
+}
+
+.tet-about-item {
+    background: #ffffff;
+    border: 1px solid #e9d5ad;
+    border-radius: 14px;
+    padding: 18px;
+    transition: all 0.3s ease;
+}
+
+.tet-about-item:hover {
+    transform: translateY(-4px);
+    border-color: #d4af37;
+}
+
+.tet-about-item i {
+    color: #a6192e;
+    font-size: 25px;
+    margin-bottom: 12px;
+}
+
+.tet-about-item h4 {
+    color: #a6192e;
+    font-size: 16px;
+    margin-bottom: 6px;
+}
+
+.tet-about-item p {
+    color: #777777;
+    font-size: 13px;
+    margin: 0;
+}
+
+@media (max-width: 576px) {
+    .tet-about-features {
+        grid-template-columns: 1fr;
+    }
+}
+/* =================================
+   TET 2027 - CONTACT SECTION
+================================= */
+
+#contact {
+    background: #fff8ee;
+}
+
+#contact .section-heading h2 {
+    color: #a6192e;
+}
+
+#contact .contact-grid {
+    gap: 30px;
+    align-items: stretch;
+}
+
+/* CONTACT INFORMATION */
+
+#contact .contact-information {
+    background: linear-gradient(
+        135deg, #a6192e, #650e1c
+    );
+    color: #ffffff;
+    border-radius: 24px;
+    padding: 36px;
+    border: 1px solid #d4af37;
+    box-shadow: 0 12px 30px rgba(100, 20, 30, 0.12);
+}
+
+.tet-contact-badge {
+    display: inline-block;
+    background: rgba(212, 175, 55, 0.15);
+    color: #f5d78e;
+    border: 1px solid #d4af37;
+    border-radius: 30px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+#contact .contact-information h3 {
+    color: #f5d78e;
+    font-size: 28px;
+    margin-bottom: 16px;
+}
+
+#contact .contact-information p {
+    color: #fff5e5;
+    line-height: 1.8;
+}
+
+#contact .contact-item {
+    color: #ffffff;
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+#contact .contact-item i {
+    color: #f5d78e;
+    font-size: 18px;
+    width: 24px;
+}
+
+/* NEW YEAR WISH */
+
+.tet-contact-wish {
+    border-top: 1px solid rgba(212, 175, 55, 0.5);
+    margin-top: 30px;
+    padding-top: 25px;
+}
+
+.tet-contact-wish i {
+    color: #f5d78e;
+    font-size: 28px;
+    margin-bottom: 12px;
+}
+
+.tet-contact-wish h4 {
+    color: #f5d78e;
+    font-size: 19px;
+    margin-bottom: 10px;
+}
+
+/* CONTACT FORM */
+
+#contact .contact-form {
+    background: #ffffff;
+    border: 1px solid #e9d5ad;
+    border-radius: 24px;
+    padding: 36px;
+    box-shadow: 0 12px 30px rgba(100, 20, 30, 0.06);
+}
+
+#contact .contact-form h3 {
+    color: #a6192e;
+    font-size: 25px;
+    margin-bottom: 12px;
+}
+
+.tet-contact-description {
+    color: #777777;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+#contact .contact-form label {
+    color: #70202b;
+    font-weight: 600;
+}
+
+#contact .contact-form input,
+#contact .contact-form textarea {
+    background: #fffcf6;
+    border: 1px solid #e4d2ad;
+    border-radius: 12px;
+    padding: 14px;
+    width: 100%;
+}
+
+#contact .contact-form input:focus,
+#contact .contact-form textarea:focus {
+    outline: none;
+    border-color: #d4af37;
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+}
+
+#contact .contact-form button {
+    background: linear-gradient(
+        135deg, #a6192e, #781323
+    );
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-weight: 600;
+}
+
+#contact .contact-form button:hover {
+    background: #c62828;
+}
+
+.tet-contact-note {
+    color: #999999;
+    font-size: 12px;
+    text-align: center;
+    margin-top: 14px;
+}
+
+/* MOBILE */
+
+@media (max-width: 768px) {
+    #contact .contact-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #contact .contact-information,
+    #contact .contact-form {
+        padding: 24px;
+    }
+}
+/* =================================
+   TET 2027 - FOOTER
+================================= */
+
+.footer {
+    background: linear-gradient(
+        135deg, #881426, #500b16
+    );
+    color: #fff5e5;
+    padding: 60px 0 0;
+    border-top: 4px solid #d4af37;
+}
+
+.footer .footer-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+    gap: 32px;
+    padding-bottom: 40px;
+}
+
+/* FOOTER BRAND */
+
+.footer .footer-brand h2 {
+    color: #f5d78e;
+    font-size: 32px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+}
+
+.footer .footer-brand span {
+    color: #d4af37;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.footer .footer-brand p {
+    color: #fff5e5;
+    line-height: 1.8;
+    margin-top: 18px;
+}
+
+.tet-footer-slogan {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #f5d78e;
+    border: 1px solid #d4af37;
+    border-radius: 30px;
+    padding: 10px 18px;
+    margin-top: 18px;
+    font-size: 13px;
+}
+
+/* FOOTER LINKS */
+
+.footer h3 {
+    color: #f5d78e;
+    font-size: 17px;
+    margin-bottom: 22px;
+}
+
+.footer .footer-links a {
+    display: block;
+    color: #fff5e5;
+    text-decoration: none;
+    margin-bottom: 12px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.footer .footer-links a:hover {
+    color: #f5d78e;
+    transform: translateX(5px);
+}
+
+/* FOOTER CONTACT */
+
+.footer .footer-contact p {
+    color: #fff5e5;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 16px;
+    overflow-wrap: anywhere;
+}
+
+.footer .footer-contact i {
+    color: #d4af37;
+    width: 22px;
+    margin-right: 5px;
+}
+
+/* NEW YEAR WISH */
+
+.tet-footer-wish {
+    text-align: center;
+    border-top: 1px solid rgba(212, 175, 55, 0.4);
+    padding: 32px 15px;
+}
+
+.tet-footer-wish h2 {
+    color: #f5d78e;
+    font-size: 30px;
+    margin: 16px 0 10px;
+}
+
+.tet-footer-wish p {
+    color: #fff5e5;
+    font-size: 15px;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+}
+
+.tet-footer-decoration {
+    color: #d4af37;
+    font-size: 14px;
+}
+
+/* FOOTER BOTTOM */
+
+.footer .footer-bottom {
+    background: rgba(0, 0, 0, 0.15);
+    border-top: 1px solid rgba(212, 175, 55, 0.3);
+    padding: 22px 15px;
+    text-align: center;
+}
+
+.footer .footer-bottom p {
+    color: #e8cbbd;
+    font-size: 13px;
+    line-height: 1.8;
+    margin: 4px 0;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 992px) {
+    .footer .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 576px) {
+    .footer .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .footer {
+        padding-top: 40px;
+    }
+
+    .tet-footer-wish h2 {
+        font-size: 24px;
+    }
+
+    .tet-footer-wish p {
+        font-size: 13px;
+    }
 }
