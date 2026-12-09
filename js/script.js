@@ -1334,60 +1334,6 @@ $("contactForm").addEventListener("submit", event => {
 });
 
 // ==========================================
-// 14. MOBILE MENU
-// ==========================================
-
-const menuToggle = $("menuToggle");
-
-const navigation = $("navigation");
-
-function closeMenu() {
-
-    navigation.classList.remove("active");
-
-    menuToggle.setAttribute("aria-expanded", "false");
-
-    menuToggle.innerHTML =
-        '<i class="fa-solid fa-bars"></i>';
-}
-
-menuToggle.addEventListener("click", () => {
-
-    const isOpen = navigation.classList.toggle("active");
-
-    menuToggle.setAttribute(
-        "aria-expanded",
-        String(isOpen)
-    );
-
-    menuToggle.innerHTML = isOpen
-        ? '<i class="fa-solid fa-xmark"></i>'
-        : '<i class="fa-solid fa-bars"></i>';
-});
-
-navigation.querySelectorAll("a").forEach(link => {
-
-    link.addEventListener("click", closeMenu);
-});
-
-document.addEventListener("click", event => {
-
-    if (!navigation.contains(event.target) &&
-        !menuToggle.contains(event.target)) {
-
-        closeMenu();
-    }
-});
-
-document.addEventListener("keydown", event => {
-
-    if (event.key === "Escape") {
-
-        closeMenu();
-    }
-});
-
-// ==========================================
 // 15. LANGUAGE SWITCH
 // ==========================================
 
@@ -1398,6 +1344,7 @@ const translations = {
         navHome: "Trang chủ",
         navAbout: "Giới thiệu",
         navServices: "Dịch vụ",
+        navProducts: "Danh mục sản phẩm",
         navBooking: "Đặt tiệc",
         navHistory: "Lịch sử đặt tiệc",
         navContact: "Liên hệ",
@@ -1415,6 +1362,7 @@ const translations = {
         navHome: "Home",
         navAbout: "About",
         navServices: "Services",
+        navProducts: "Products",
         navBooking: "Booking",
         navHistory: "Booking History",
         navContact: "Contact",
