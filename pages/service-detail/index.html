@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Chi tiết gói dịch vụ tiệc TEAVENTO.">
+  <base href="../../">
+  <title>Chi tiết gói tiệc | TEAVENTO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .detail-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 24px; }
+    .main-img-box { width: 100%; height: 360px; border-radius: 14px; overflow: hidden; border: 1px solid #e5e7eb; }
+    .main-img-box img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb-row { display: flex; gap: 12px; margin-top: 12px; }
+    .thumb-item { width: 80px; height: 64px; object-fit: cover; border-radius: 8px; cursor: pointer; border: 2px solid transparent; opacity: 0.7; }
+    .thumb-item.active { border-color: #8b1e24; opacity: 1; }
+    .variant-group { margin: 18px 0; }
+    .variant-group label { display: block; font-weight: 600; margin-bottom: 8px; color: #333; }
+    .variant-options { display: flex; flex-wrap: wrap; gap: 10px; }
+    .variant-btn { padding: 8px 14px; border: 1.5px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; font-size: 14px; }
+    .variant-btn.active { border-color: #8b1e24; background: #fef2f2; color: #8b1e24; font-weight: 600; }
+    .variant-btn.out-of-stock { background: #f3f4f6; color: #9ca3af; text-decoration: line-through; }
+    .review-section { margin-top: 48px; padding-top: 32px; border-top: 1px solid #e5e7eb; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 32px; }
+    .review-card { background: #fff; padding: 16px; border-radius: 10px; border: 1px solid #eee; margin-bottom: 12px; }
+    .review-stars { color: #d97706; margin-left: 8px; }
+    .star-select span { font-size: 26px; cursor: pointer; color: #d97706; }
+    @media (max-width: 768px) {
+      .detail-wrapper, .review-section { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container header-content">
+      <a href="index.html" class="logo"><i class="fa-solid fa-mug-hot"></i><div><h1>TEAVENTO</h1><span>ELEVATE EVERY EVENT</span></div></a>
+      <nav class="navigation" id="navigation">
+        <a href="index.html">Trang chủ</a>
+        <a href="pages/about/index.html">Giới thiệu</a>
+        <a href="pages/services/index.html">Dịch vụ</a>
+        <a href="pages/products/index.html">Danh mục</a>
+        <a href="pages/booking/index.html">Đặt tiệc</a>
+      </nav>
+      <div class="header-actions">
+        <a href="pages/booking/index.html" class="btn btn-primary">Đặt tiệc ngay</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <p><a href="pages/products/index.html" style="color:#8b1e24;">← Quay lại danh mục dịch vụ</a></p>
+
+      <!-- CHI TIẾT GÓI TIỆC & BIẾN THỂ -->
+      <div class="detail-wrapper">
+        <div>
+          <div class="main-img-box">
+            <img id="main-gallery-img" src="images/table-service.jpg" alt="Chi tiết gói tiệc">
+          </div>
+          <div class="thumb-row" id="gallery-thumbs"></div>
+        </div>
+
+        <div>
+          <span class="section-label" id="detail-category">TEA BREAK</span>
+          <h2 id="detail-title" style="font-size:32px;margin:8px 0;">Tiệc Tea Break Ngày Tết</h2>
+          <p id="rating-summary" style="color:#d97706;font-weight:600;margin-bottom:12px;">4.5 / 5.0 ★</p>
+          <p id="detail-desc" style="color:#4b5563;line-height:1.6;margin-bottom:16px;"></p>
+
+          <div style="background:#fdf8f6;padding:16px;border-radius:10px;border:1px solid #f3e8e2;">
+            <div id="detail-unit-price" style="font-size:24px;font-weight:700;color:#8b1e24;">120.000đ / khách</div>
+            <div id="detail-decor-fee" style="font-size:14px;color:#6b7280;margin-top:4px;">Đã bao gồm trang trí cơ bản</div>
+          </div>
+
+          <div class="variant-group">
+            <label>1. Chọn quy mô số lượng khách:</label>
+            <div class="variant-options" id="variant-scales"></div>
+          </div>
+
+          <div class="variant-group">
+            <label>2. Chọn gói trang trí không gian:</label>
+            <div class="variant-options" id="variant-decors"></div>
+          </div>
+
+          <p id="stock-status-msg" style="margin:12px 0;"></p>
+          <button type="button" id="btn-book-now" class="btn btn-primary" style="width:100%;padding:14px;font-size:16px;">
+            Đặt gói tiệc này ngay
+          </button>
+        </div>
+      </div>
+
+      <!-- ĐÁNH GIÁ & RATING 1-5 SAO -->
+      <div class="review-section">
+        <div>
+          <h3 style="margin-bottom:16px;">Đánh giá từ khách hàng doanh nghiệp</h3>
+          <div id="review-list"></div>
+        </div>
+
+        <div style="background:#fff;padding:24px;border-radius:12px;border:1px solid #e5e7eb;">
+          <h3 style="margin-bottom:12px;">Gửi đánh giá của bạn</h3>
+          <form id="review-form">
+            <div style="margin-bottom:12px;">
+              <label style="display:block;font-weight:600;margin-bottom:4px;">Chọn số sao:</label>
+              <div class="star-select" id="star-selector">
+                <span data-value="1">★</span>
+                <span data-value="2">★</span>
+                <span data-value="3">★</span>
+                <span data-value="4">★</span>
+                <span data-value="5">★</span>
+              </div>
+            </div>
+            <div style="margin-bottom:12px;">
+              <input type="text" id="rev-author" placeholder="Họ và tên của bạn *" required style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            </div>
+            <div style="margin-bottom:12px;">
+              <input type="text" id="rev-role" placeholder="Chức vụ / Công ty (VD: HR Manager)" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            </div>
+            <div style="margin-bottom:12px;">
+              <textarea id="rev-comment" rows="3" placeholder="Chia sẻ trải nghiệm dịch vụ của bạn *" required style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Gửi đánh giá</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- GỢI Ý GÓI TIỆC LIÊN QUAN -->
+      <div style="margin-top:48px;">
+        <h3 style="margin-bottom:20px;">Các gói tiệc liên quan khác</h3>
+        <div class="service-grid" id="related-services-grid"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-bottom">
+      <p>© 2027 TEAVENTO. All rights reserved.</p>
+      <a href="index.html">Về trang chủ</a>
+    </div>
+  </footer>
+
+  <script src="js/navigation.js" defer></script>
+  <script src="js/service-detail.js" defer></script>
+</body>
+</html>
