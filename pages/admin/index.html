@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="../../">
+  <title>Admin Dashboard | TEAVENTO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0; }
+    .kpi-card { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #e5e7eb; border-left: 4px solid #8b1e24; }
+    .kpi-card span { font-size: 13px; color: #6b7280; }
+    .kpi-card h3 { font-size: 22px; color: #8b1e24; margin: 6px 0 0 0; }
+    .admin-panel { background: #fff; padding: 22px; border-radius: 12px; border: 1px solid #e5e7eb; margin-bottom: 24px; }
+    .admin-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+    .admin-table th, .admin-table td { padding: 10px 12px; border-bottom: 1px solid #eee; text-align: left; }
+    .admin-table th { background: #fdf8f6; color: #8b1e24; }
+    .inline-form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .inline-form input, .inline-form select { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; }
+    @media (max-width: 768px) { .kpi-grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container header-content">
+      <a href="index.html" class="logo"><i class="fa-solid fa-mug-hot"></i><div><h1>TEAVENTO</h1><span>ADMIN PORTAL</span></div></a>
+      <nav class="navigation" id="navigation">
+        <a href="index.html">Trang chủ khách hàng</a>
+        <a href="pages/service-detail/index.html">Chi tiết dịch vụ</a>
+        <a href="pages/admin/index.html" class="active">Quản trị Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <span class="section-label">ADMIN DASHBOARD & CRUD</span>
+      <h2>Hệ thống Quản trị TEAVENTO</h2>
+
+      <!-- 4 THẺ KPI -->
+      <div class="kpi-grid">
+        <div class="kpi-card"><span>Tổng doanh thu đã thanh toán</span><h3 id="kpi-revenue">0đ</h3></div>
+        <div class="kpi-card"><span>Tổng số đơn đặt tiệc</span><h3 id="kpi-orders">0 đơn</h3></div>
+        <div class="kpi-card"><span>Đơn chờ xử lý / thanh toán</span><h3 id="kpi-pending">0 đơn</h3></div>
+        <div class="kpi-card"><span>Danh mục Gói tiệc & Voucher</span><h3 id="kpi-services">0 / 0</h3></div>
+      </div>
+
+      <!-- BIỂU ĐỒ DOANH THU -->
+      <div class="admin-panel">
+        <h3 style="margin-bottom:16px;">Biểu đồ tăng trưởng doanh thu Quý 4 / 2026</h3>
+        <div id="revenue-chart" style="height:200px;display:flex;align-items:flex-end;gap:24px;padding:16px;background:#fdf8f6;border-radius:10px;"></div>
+      </div>
+
+      <!-- CRUD ĐƠN HÀNG -->
+      <div class="admin-panel">
+        <h3>1. Quản lý Đơn đặt tiệc & Đối soát Thanh toán</h3>
+        <table class="admin-table">
+          <thead>
+            <tr><th>Mã đơn</th><th>Khách hàng</th><th>Cổng thanh toán</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th></tr>
+          </thead>
+          <tbody id="admin-orders-body"></tbody>
+        </table>
+      </div>
+
+      <!-- CRUD GÓI DỊCH VỤ -->
+      <div class="admin-panel">
+        <h3>2. Quản lý Gói dịch vụ tiệc (Thêm / Xóa)</h3>
+        <form id="form-add-service" class="inline-form">
+          <input type="text" id="new-srv-name" placeholder="Tên gói tiệc mới *" required>
+          <select id="new-srv-cat">
+            <option value="Tea Break">Tea Break</option>
+            <option value="Buffet">Buffet</option>
+            <option value="Finger Food">Finger Food</option>
+            <option value="Gala Dinner">Gala Dinner</option>
+          </select>
+          <input type="number" id="new-srv-price" placeholder="Đơn giá/khách (VNĐ) *" required>
+          <button type="submit" class="btn btn-primary">+ Thêm gói tiệc</button>
+        </form>
+        <table class="admin-table">
+          <thead>
+            <tr><th>Tên gói tiệc</th><th>Danh mục</th><th>Đơn giá</th><th>Đánh giá</th><th>Thao tác</th></tr>
+          </thead>
+          <tbody id="admin-services-body"></tbody>
+        </table>
+      </div>
+
+      <!-- CRUD VOUCHER -->
+      <div class="admin-panel">
+        <h3>3. Quản lý Mã giảm giá (Voucher CRUD)</h3>
+        <form id="form-add-voucher" class="inline-form">
+          <input type="text" id="new-vc-code" placeholder="Mã VD: NEWYEAR27 *" required>
+          <input type="number" id="new-vc-val" placeholder="Mức giảm (% hoặc VNĐ) *" required>
+          <input type="number" id="new-vc-min" placeholder="Đơn tối thiểu *" required>
+          <input type="date" id="new-vc-exp" required>
+          <button type="submit" class="btn btn-primary">+ Tạo Voucher</button>
+        </form>
+        <table class="admin-table">
+          <thead>
+            <tr><th>Mã Voucher</th><th>Mức giảm</th><th>Đơn tối thiểu</th><th>Hạn sử dụng</th><th>Lượt dùng</th><th>Thao tác</th></tr>
+          </thead>
+          <tbody id="admin-vouchers-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/service-detail.js" defer></script>
+  <script src="js/voucher.js" defer></script>
+  <script src="js/admin.js" defer></script>
+</body>
+</html>
