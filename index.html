@@ -75,7 +75,7 @@
                     <button type="button" id="langEN">EN</button>
                 </div>
 
-                
+
 <!-- [DEV: Thảo] Module Giỏ hàng (2.4.1) -->
 <a href="pages/cart/index.html" class="btn-cart" id="cartBtn">
     <i class="fa-solid fa-cart-shopping"></i>
@@ -1094,58 +1094,6 @@
     <!-- TOAST NOTIFICATION -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <!-- REGISTER MODAL -->
-    <div class="login-modal" id="registerModal" hidden>
-
-        <div class="login-box">
-
-            <button type="button" class="login-close"
-                id="closeRegister" aria-label="Đóng">
-                &times;
-            </button>
-
-            <div class="login-brand">
-                <i class="fa-solid fa-mug-hot"></i>
-                <h2>TEAVENTO</h2>
-                <p>ELEVATE EVERY EVENT</p>
-            </div>
-
-            <h2>Đăng ký tài khoản</h2>
-            <p>Trở thành thành viên của TEAVENTO!</p>
-
-            <form id="registerForm">
-
-                <label for="registerName">Họ và tên</label>
-                <input type="text" id="registerName"
-                    placeholder="Nhập họ và tên" required>
-
-                <label for="registerEmail">Email</label>
-                <input type="email" id="registerEmail"
-                    placeholder="Nhập địa chỉ email" required>
-
-                <label for="registerPassword">Mật khẩu</label>
-                <input type="password" id="registerPassword"
-                    placeholder="Tối thiểu 6 ký tự"
-                    minlength="6" required>
-
-                <label for="confirmPassword">Xác nhận mật khẩu</label>
-                <input type="password" id="confirmPassword"
-                    placeholder="Nhập lại mật khẩu" required>
-
-                <button type="submit" class="login-submit">
-                    Đăng ký
-                </button>
-
-            </form>
-
-            <div class="login-register">
-                Đã có tài khoản?
-                <a href="#" id="showLogin">Đăng nhập ngay</a>
-            </div>
-
-        </div>
-    </div>
-
     <!-- LOGIN MODAL -->
     <div class="login-modal" id="loginModal" hidden>
 
@@ -1178,6 +1126,8 @@
                     placeholder="Nhập mật khẩu"
                     required>
 
+                <p id="loginMessage" role="status" aria-live="polite" hidden></p>
+
                 <button type="submit" class="login-submit">
                     Đăng nhập
                 </button>
@@ -1185,8 +1135,7 @@
             </form>
 
             <div class="login-register">
-                Chưa có tài khoản?
-                <a href="#" id="showRegister">Đăng ký ngay</a>
+                Chưa có tài khoản? Vui lòng liên hệ quản trị viên.
             </div>
 
         </div>

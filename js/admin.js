@@ -1,212 +1,470 @@
-// [DEV: Nguyễn Thị Kim Nguyên & Võ Thị Ngọc Hiển] Admin Dashboard & CRUD (Mục 2.8.1)
+const adminOrderStatuses = {
+  pending: "Chờ xác nhận",
+  assigned: "Đã phân công",
+  setting_up: "Đang setup",
+  completed: "Hoàn thành",
+  cancelled: "Đã hủy"
+};
 
-function formatCurrency(num) {
-  return Number(num || 0).toLocaleString("vi-VN") + "đ";
+const orderStatusTransitions = {
+  pending: ["pending", "assigned", "cancelled"],
+  assigned: ["assigned", "setting_up", "cancelled"],
+  setting_up: ["setting_up", "completed", "cancelled"],
+  completed: ["completed"],
+  cancelled: ["cancelled"]
+};
+
+function formatCurrency(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return "—";
+  return new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+    maximumFractionDigits: 0
+  }).format(amount);
+}
+
+function setStatus(elementId, message, isError = false) {
+  const element = document.getElementById(elementId);
+  element.textContent = message;
+  element.style.color = isError ? "#b91c1c" : "#166534";
+}
+
+async function adminRequest(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body) headers["Content-Type"] = "application/json";
+
+  let response;
+  try {
+    response = await fetch(url, { ...options, headers });
+  } catch {
+    throw new Error("Không thể kết nối máy chủ quản trị.")
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Máy chủ trả về phản hồi không hợp lệ.");
+  }
+
+  if (response.status === 401) {
+    window.location.assign("/?login=required&next=admin");
+    throw new Error("Phiên quản trị đã hết hạn.");
+  }
+  if (!response.ok) throw new Error(result.error || "Yêu cầu không thành công.");
+  return result;
+}
+
+function createCell(text) {
+  const cell = document.createElement("td");
+  cell.textContent = text == null || text === "" ? "—" : String(text);
+  return cell;
+}
+
+function createInput(value, maxLength, type = "text") {
+  const input = document.createElement("input");
+  input.type = type;
+  input.maxLength = maxLength;
+  input.value = value || "";
+  return input;
+}
+
+function createTextarea(value, maxLength) {
+  const textarea = document.createElement("textarea");
+  textarea.maxLength = maxLength;
+  textarea.value = value || "";
+  return textarea;
+}
+
+function renderEmptyRow(tbody, columnCount, message) {
+  const row = document.createElement("tr");
+  const cell = document.createElement("td");
+  cell.colSpan = columnCount;
+  cell.textContent = message;
+  row.appendChild(cell);
+  tbody.replaceChildren(row);
+}
+
+async function loadCustomers() {
+  const tbody = document.getElementById("admin-customers-body");
+  setStatus("customers-status", "Đang tải khách hàng...");
+
+  try {
+    const { customers } = await adminRequest("/api/admin/customers");
+    document.getElementById("kpi-customers").textContent = String(customers.length);
+    tbody.replaceChildren();
+
+    if (!customers.length) {
+      renderEmptyRow(tbody, 7, "Chưa có tài khoản khách hàng.");
+    }
+
+    customers.forEach((customer) => {
+      const profile = Array.isArray(customer.profiles) ? customer.profiles[0] : customer.profiles;
+      const row = document.createElement("tr");
+      row.append(createCell(customer.username), createCell(customer.email));
+
+      const fullName = createInput(profile && profile.full_name || customer.username, 150);
+      const phone = createInput(profile && profile.phone, 30, "tel");
+      const address = createTextarea(profile && profile.address, 500);
+      const company = createInput(profile && profile.company_name, 150);
+      [fullName, phone, address, company].forEach((input) => {
+        const cell = document.createElement("td");
+        cell.appendChild(input);
+        row.appendChild(cell);
+      });
+
+      const actionCell = document.createElement("td");
+      const actions = document.createElement("div");
+      actions.className = "row-actions";
+      const saveButton = document.createElement("button");
+      saveButton.type = "button";
+      saveButton.className = "btn btn-primary";
+      saveButton.textContent = "Lưu";
+      const message = document.createElement("small");
+      message.className = "row-status";
+      saveButton.addEventListener("click", async () => {
+        saveButton.disabled = true;
+        message.textContent = "Đang lưu...";
+        message.style.color = "";
+        try {
+          await adminRequest(`/api/admin/customers/${encodeURIComponent(customer.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_name: fullName.value.trim(),
+              phone: phone.value.trim(),
+              address: address.value.trim(),
+              company_name: company.value.trim()
+            })
+          });
+          message.textContent = "Đã lưu.";
+          message.style.color = "#166534";
+        } catch (error) {
+          message.textContent = error.message;
+          message.style.color = "#b91c1c";
+        } finally {
+          saveButton.disabled = false;
+        }
+      });
+      actions.appendChild(saveButton);
+      actionCell.append(actions, message);
+      row.appendChild(actionCell);
+      tbody.appendChild(row);
+    });
+
+    setStatus("customers-status", "");
+  } catch (error) {
+    setStatus("customers-status", error.message, true);
+  }
+}
+
+function createOrderStatusSelect(currentStatus) {
+  const select = document.createElement("select");
+  const validStatuses = orderStatusTransitions[currentStatus] || [currentStatus];
+  validStatuses.forEach((value) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = adminOrderStatuses[value] || value;
+    select.appendChild(option);
+  });
+  select.value = currentStatus;
+  return select;
+}
+
+async function loadOrders() {
+  const tbody = document.getElementById("admin-orders-body");
+  setStatus("orders-status", "Đang tải đơn hàng...");
+
+  try {
+    const { orders } = await adminRequest("/api/admin/orders");
+    document.getElementById("kpi-orders").textContent = String(orders.length);
+    document.getElementById("kpi-pending").textContent = String(
+      orders.filter((order) => order.order_status === "pending").length
+    );
+    tbody.replaceChildren();
+
+    if (!orders.length) {
+      renderEmptyRow(tbody, 8, "Chưa có đơn hàng trên Supabase.");
+    }
+
+    orders.forEach((order) => {
+      const row = document.createElement("tr");
+      const customerCell = document.createElement("td");
+      const customerName = document.createElement("strong");
+      customerName.textContent = order.customer && (order.customer.full_name || order.customer.username) || "Khách hàng";
+      const customerEmail = document.createElement("small");
+      customerEmail.textContent = order.customer && order.customer.email || "";
+      customerCell.append(customerName, document.createElement("br"), customerEmail);
+      const orderCode = document.createElement("div");
+      orderCode.textContent = order.order_code;
+      customerCell.prepend(orderCode);
+      row.appendChild(customerCell);
+
+      const eventCell = document.createElement("td");
+      const eventDate = order.event_date
+        ? new Date(`${order.event_date}T00:00:00`).toLocaleDateString("vi-VN")
+        : "—";
+      eventCell.textContent = `${eventDate} · ${order.setup_time_slot || "Chưa có khung giờ"}`;
+      row.appendChild(eventCell);
+      row.appendChild(createCell([order.event_address, order.district].filter(Boolean).join(", ")));
+      row.appendChild(createCell(order.guest_count));
+      const itemsCell = document.createElement("td");
+      if (Array.isArray(order.order_items) && order.order_items.length) {
+        order.order_items.forEach((item) => {
+          const itemLine = document.createElement("div");
+          itemLine.textContent = `${item.service_name} — ${item.package_name} × ${item.quantity}`;
+          itemsCell.appendChild(itemLine);
+        });
+      } else {
+        itemsCell.textContent = "Chưa có chi tiết món";
+      }
+      row.appendChild(itemsCell);
+      const amountCell = document.createElement("td");
+      const subtotal = document.createElement("div");
+      subtotal.textContent = `Tạm tính: ${formatCurrency(order.subtotal)}`;
+      const discount = document.createElement("div");
+      discount.textContent = `Giảm: ${formatCurrency(order.discount_amount)}`;
+      const total = document.createElement("strong");
+      total.textContent = `Tổng: ${formatCurrency(order.total_amount)}`;
+      amountCell.append(subtotal, discount, total);
+      row.appendChild(amountCell);
+      row.appendChild(createCell(order.payment_status));
+
+      const actionCell = document.createElement("td");
+      const select = createOrderStatusSelect(order.order_status);
+      const updateButton = document.createElement("button");
+      updateButton.type = "button";
+      updateButton.className = "btn btn-outline";
+      updateButton.textContent = "Cập nhật";
+      const message = document.createElement("small");
+      message.className = "row-status";
+      updateButton.addEventListener("click", async () => {
+        updateButton.disabled = true;
+        message.textContent = "Đang cập nhật...";
+        try {
+          await adminRequest(`/api/admin/orders/${encodeURIComponent(order.id)}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ order_status: select.value })
+          });
+          await loadOrders();
+        } catch (error) {
+          message.textContent = error.message;
+          message.style.color = "#b91c1c";
+          updateButton.disabled = false;
+        }
+      });
+      actionCell.append(select, updateButton, message);
+      row.appendChild(actionCell);
+      tbody.appendChild(row);
+    });
+
+    setStatus("orders-status", "");
+  } catch (error) {
+    setStatus("orders-status", error.message, true);
+  }
+}
+
+async function loadBookings() {
+  const tbody = document.getElementById("admin-bookings-body");
+  setStatus("bookings-status", "Đang tải yêu cầu đặt tiệc...");
+
+  try {
+    const { bookings } = await adminRequest("/api/admin/bookings");
+    document.getElementById("kpi-bookings").textContent = String(bookings.length);
+    tbody.replaceChildren();
+
+    if (!bookings.length) {
+      renderEmptyRow(tbody, 8, "Chưa có yêu cầu nào trong bảng bookings.");
+    }
+
+    bookings.forEach((booking) => {
+      const row = document.createElement("tr");
+      const customerCell = document.createElement("td");
+      const customerName = document.createElement("strong");
+      customerName.textContent = booking.customer_name;
+      const customerContact = document.createElement("small");
+      customerContact.textContent = [booking.company_name, booking.email, booking.phone].filter(Boolean).join(" · ");
+      customerCell.append(customerName, document.createElement("br"), customerContact);
+      row.appendChild(customerCell);
+
+      const eventDate = booking.event_date
+        ? new Date(`${booking.event_date}T00:00:00`).toLocaleDateString("vi-VN")
+        : "—";
+      row.appendChild(createCell(`${eventDate} · ${booking.event_time || "Chưa có giờ"}`));
+      row.appendChild(createCell(booking.service_name));
+      row.appendChild(createCell(booking.location));
+      row.appendChild(createCell(booking.guest_count));
+      row.appendChild(createCell(formatCurrency(booking.total_price)));
+      row.appendChild(createCell(booking.notes));
+      row.appendChild(createCell(booking.status));
+      tbody.appendChild(row);
+    });
+
+    setStatus("bookings-status", "");
+  } catch (error) {
+    setStatus("bookings-status", error.message, true);
+  }
+}
+
+async function loadCategories() {
+  const tbody = document.getElementById("admin-categories-body");
+  setStatus("categories-status", "Đang tải danh mục...");
+
+  try {
+    const { categories } = await adminRequest("/api/admin/categories");
+    document.getElementById("kpi-categories").textContent = String(categories.length);
+    tbody.replaceChildren();
+
+    if (!categories.length) {
+      renderEmptyRow(tbody, 4, "Chưa có danh mục sản phẩm.");
+    }
+
+    categories.forEach((category) => {
+      const row = document.createElement("tr");
+      const name = createInput(category.name, 150);
+      const slug = createInput(category.slug, 100);
+      const description = createTextarea(category.description, 1000);
+      [name, slug, description].forEach((input) => {
+        const cell = document.createElement("td");
+        cell.appendChild(input);
+        row.appendChild(cell);
+      });
+
+      const actionCell = document.createElement("td");
+      const actions = document.createElement("div");
+      actions.className = "row-actions";
+      const saveButton = document.createElement("button");
+      saveButton.type = "button";
+      saveButton.className = "btn btn-primary";
+      saveButton.textContent = "Lưu";
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "btn btn-outline";
+      deleteButton.textContent = "Xóa";
+      const message = document.createElement("small");
+      message.className = "row-status";
+
+      saveButton.addEventListener("click", async () => {
+        saveButton.disabled = true;
+        message.textContent = "Đang lưu...";
+        try {
+          await adminRequest(`/api/admin/categories/${encodeURIComponent(category.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              name: name.value.trim(),
+              slug: slug.value.trim(),
+              description: description.value.trim()
+            })
+          });
+          message.textContent = "Đã lưu.";
+          message.style.color = "#166534";
+          await loadCategories();
+        } catch (error) {
+          message.textContent = error.message;
+          message.style.color = "#b91c1c";
+        } finally {
+          saveButton.disabled = false;
+        }
+      });
+
+      deleteButton.addEventListener("click", async () => {
+        if (!window.confirm("Xóa danh mục này? Các dịch vụ liên quan sẽ không bị xóa.")) return;
+        deleteButton.disabled = true;
+        message.textContent = "Đang xóa...";
+        try {
+          await adminRequest(`/api/admin/categories/${encodeURIComponent(category.id)}`, { method: "DELETE" });
+          await loadCategories();
+        } catch (error) {
+          message.textContent = error.message;
+          message.style.color = "#b91c1c";
+          deleteButton.disabled = false;
+        }
+      });
+
+      actions.append(saveButton, deleteButton);
+      actionCell.append(actions, message);
+      row.appendChild(actionCell);
+      tbody.appendChild(row);
+    });
+
+    setStatus("categories-status", "");
+  } catch (error) {
+    setStatus("categories-status", error.message, true);
+  }
+}
+
+async function loadServices() {
+  const tbody = document.getElementById("admin-services-body");
+  setStatus("services-status", "Đang tải gói dịch vụ...");
+
+  try {
+    const { services } = await adminRequest("/api/services");
+    tbody.replaceChildren();
+
+    if (!services.length) {
+      renderEmptyRow(tbody, 5, "Chưa có gói dịch vụ.");
+    }
+
+    services.forEach((service) => {
+      const row = document.createElement("tr");
+      row.append(
+        createCell(service.name),
+        createCell(service.category_name),
+        createCell(formatCurrency(service.price_per_guest)),
+        createCell(service.min_guests),
+        createCell(service.is_featured ? "Có" : "Không")
+      );
+      tbody.appendChild(row);
+    });
+
+    setStatus("services-status", "");
+  } catch (error) {
+    setStatus("services-status", error.message, true);
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  renderKPIAndChart();
-  renderAdminOrders();
-  renderAdminServices();
-  renderAdminVouchers();
-  setupAddServiceForm();
-  setupAddVoucherForm();
+  document.getElementById("form-add-category").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    setStatus("categories-status", "Đang thêm danh mục...");
+
+    try {
+      await adminRequest("/api/admin/categories", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("new-category-name").value.trim(),
+          slug: document.getElementById("new-category-slug").value.trim(),
+          description: document.getElementById("new-category-description").value.trim()
+        })
+      });
+      form.reset();
+      await loadCategories();
+      setStatus("categories-status", "Đã thêm danh mục.");
+    } catch (error) {
+      setStatus("categories-status", error.message, true);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  document.getElementById("admin-logout").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await adminRequest("/api/auth/logout", { method: "POST" });
+      window.location.assign("/");
+    } catch (error) {
+      setStatus("admin-status", error.message, true);
+      button.disabled = false;
+    }
+  });
+
+  loadCustomers();
+  loadOrders();
+  loadBookings();
+  loadCategories();
+  loadServices();
 });
-
-function renderKPIAndChart() {
-  const orders = JSON.parse(localStorage.getItem("teavento_orders") || "[]");
-  const services = JSON.parse(localStorage.getItem("teavento_services_detail") || "[]");
-  const vouchers = JSON.parse(localStorage.getItem("teavento_vouchers") || "[]");
-
-  const paidOrders = orders.filter((o) => o.paymentStatus === "Đã thanh toán");
-  const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.finalAmount || 0), 0);
-  const pendingCount = orders.filter((o) => o.paymentStatus !== "Đã thanh toán" && o.orderStatus !== "Đã hủy").length;
-
-  document.getElementById("kpi-revenue").textContent = formatCurrency(totalRevenue);
-  document.getElementById("kpi-orders").textContent = orders.length + " đơn";
-  document.getElementById("kpi-pending").textContent = pendingCount + " đơn";
-  document.getElementById("kpi-services").textContent = `${services.length} gói / ${vouchers.length} mã`;
-
-  // Biểu đồ cột doanh thu mẫu kết hợp dữ liệu thực tế
-  const monthlyData = [
-    { label: "Tháng 9", value: 12500000 },
-    { label: "Tháng 10", value: 18200000 },
-    { label: "Tháng 11", value: 24500000 },
-    { label: "Tháng 12 (Hiện tại)", value: 29000000 + totalRevenue }
-  ];
-  const maxVal = Math.max(...monthlyData.map((m) => m.value));
-
-  document.getElementById("revenue-chart").innerHTML = monthlyData
-    .map((m) => {
-      const pct = Math.round((m.value / maxVal) * 100);
-      return `
-        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;">
-          <span style="font-size:12px;font-weight:700;color:#8b1e24;">${(m.value / 1000000).toFixed(1)}tr</span>
-          <div style="width:48px;height:${Math.max(pct, 15)}%;background:linear-gradient(180deg,#8b1e24,#b45309);border-radius:8px 8px 0 0;"></div>
-          <span style="font-size:12px;color:#4b5563;">${m.label}</span>
-        </div>`;
-    })
-    .join("");
-}
-
-// 1. QUẢN LÝ ĐƠN ĐẶT TIỆC (ORDER CRUD)
-function renderAdminOrders() {
-  const orders = JSON.parse(localStorage.getItem("teavento_orders") || "[]");
-  const tbody = document.getElementById("admin-orders-body");
-  if (orders.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#666;">Chưa có đơn đặt tiệc nào. Hãy thử thanh toán ở Trang chủ!</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = orders
-    .map(
-      (o, idx) => `
-      <tr>
-        <td><strong>${o.orderId}</strong><br><small>${o.createdAt}</small></td>
-        <td>${o.customerName}</td>
-        <td>${o.gateway}<br><small>Mã: ${o.voucherCode}</small></td>
-        <td><strong style="color:#8b1e24;">${formatCurrency(o.finalAmount)}</strong></td>
-        <td>
-          <span style="padding:4px 8px;border-radius:6px;font-size:12px;font-weight:600;background:${
-            o.paymentStatus === "Đã thanh toán" ? "#dcfce7;color:#166534" : "#fef3c7;color:#92400e"
-          };">${o.paymentStatus}</span>
-        </td>
-        <td>
-          <button onclick="confirmOrder(${idx})" class="btn btn-outline" style="padding:4px 10px;font-size:12px;">Duyệt đơn</button>
-          <button onclick="deleteOrder(${idx})" style="padding:4px 10px;font-size:12px;background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;cursor:pointer;">Xóa</button>
-        </td>
-      </tr>`
-    )
-    .join("");
-}
-
-function confirmOrder(idx) {
-  const orders = JSON.parse(localStorage.getItem("teavento_orders") || "[]");
-  orders[idx].paymentStatus = "Đã thanh toán";
-  orders[idx].orderStatus = "Đã xác nhận";
-  localStorage.setItem("teavento_orders", JSON.stringify(orders));
-  renderAdminOrders();
-  renderKPIAndChart();
-}
-
-function deleteOrder(idx) {
-  const orders = JSON.parse(localStorage.getItem("teavento_orders") || "[]");
-  orders.splice(idx, 1);
-  localStorage.setItem("teavento_orders", JSON.stringify(orders));
-  renderAdminOrders();
-  renderKPIAndChart();
-}
-
-// 2. QUẢN LÝ GÓI DỊCH VỤ (PRODUCT/SERVICE CRUD)
-function renderAdminServices() {
-  const services = JSON.parse(localStorage.getItem("teavento_services_detail") || "[]");
-  const tbody = document.getElementById("admin-services-body");
-  tbody.innerHTML = services
-    .map(
-      (s, idx) => `
-      <tr>
-        <td><strong>${s.name}</strong></td>
-        <td>${s.category}</td>
-        <td>${formatCurrency(s.basePrice)} / khách</td>
-        <td>${(s.reviews || []).length} đánh giá</td>
-        <td>
-          <button onclick="deleteService(${idx})" style="padding:4px 10px;font-size:12px;background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;cursor:pointer;">Xóa</button>
-        </td>
-      </tr>`
-    )
-    .join("");
-}
-
-function setupAddServiceForm() {
-  document.getElementById("form-add-service").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const name = document.getElementById("new-srv-name").value.trim();
-    const category = document.getElementById("new-srv-cat").value;
-    const basePrice = Number(document.getElementById("new-srv-price").value);
-
-    const services = JSON.parse(localStorage.getItem("teavento_services_detail") || "[]");
-    services.push({
-      id: "srv-" + Date.now(),
-      name,
-      category,
-      basePrice,
-      images: ["images/table-service.jpg"],
-      description: "Gói tiệc doanh nghiệp mới được thêm từ hệ thống quản trị TEAVENTO.",
-      variants: {
-        scales: [{ id: "s10", label: "10 – 20 khách", multiplier: 1, stock: 5 }],
-        decors: [{ id: "basic", label: "Trang trí Cơ bản", extraFee: 0 }]
-      },
-      reviews: []
-    });
-    localStorage.setItem("teavento_services_detail", JSON.stringify(services));
-    e.target.reset();
-    renderAdminServices();
-    renderKPIAndChart();
-    alert("Đã thêm gói tiệc mới thành công!");
-  });
-}
-
-function deleteService(idx) {
-  const services = JSON.parse(localStorage.getItem("teavento_services_detail") || "[]");
-  services.splice(idx, 1);
-  localStorage.setItem("teavento_services_detail", JSON.stringify(services));
-  renderAdminServices();
-  renderKPIAndChart();
-}
-
-// 3. QUẢN LÝ MÃ GIẢM GIÁ (VOUCHER CRUD)
-function renderAdminVouchers() {
-  const vouchers = JSON.parse(localStorage.getItem("teavento_vouchers") || "[]");
-  const tbody = document.getElementById("admin-vouchers-body");
-  tbody.innerHTML = vouchers
-    .map(
-      (v, idx) => `
-      <tr>
-        <td><strong style="color:#8b1e24;">${v.code}</strong></td>
-        <td>${v.type === "percent" ? v.value + "%" : formatCurrency(v.value)}</td>
-        <td>${formatCurrency(v.minOrder)}</td>
-        <td>${v.expiryDate}</td>
-        <td>${v.usedCount} / ${v.usageLimit}</td>
-        <td>
-          <button onclick="deleteVoucher(${idx})" style="padding:4px 10px;font-size:12px;background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;cursor:pointer;">Xóa</button>
-        </td>
-      </tr>`
-    )
-    .join("");
-}
-
-function setupAddVoucherForm() {
-  document.getElementById("form-add-voucher").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const code = document.getElementById("new-vc-code").value.trim().toUpperCase();
-    const value = Number(document.getElementById("new-vc-val").value);
-    const minOrder = Number(document.getElementById("new-vc-min").value);
-    const expiryDate = document.getElementById("new-vc-exp").value;
-
-    const vouchers = JSON.parse(localStorage.getItem("teavento_vouchers") || "[]");
-    vouchers.push({
-      code,
-      description: `Mã ưu đãi ${code}`,
-      type: value <= 100 ? "percent" : "fixed",
-      value,
-      minOrder,
-      maxDiscount: value <= 100 ? 500000 : value,
-      expiryDate,
-      usageLimit: 30,
-      usedCount: 0
-    });
-    localStorage.setItem("teavento_vouchers", JSON.stringify(vouchers));
-    e.target.reset();
-    renderAdminVouchers();
-    renderKPIAndChart();
-    alert("Đã tạo mã giảm giá " + code + " thành công!");
-  });
-}
-
-function deleteVoucher(idx) {
-  const vouchers = JSON.parse(localStorage.getItem("teavento_vouchers") || "[]");
-  vouchers.splice(idx, 1);
-  localStorage.setItem("teavento_vouchers", JSON.stringify(vouchers));
-  renderAdminVouchers();
-  renderKPIAndChart();
-}
