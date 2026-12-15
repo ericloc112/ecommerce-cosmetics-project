@@ -545,14 +545,26 @@ function openServiceDetail(id) {
                     : "Trải nghiệm ẩm thực cao cấp"}
             </p>
 
-            <button
-                type="button"
-                class="btn btn-primary btn-full"
-                data-service="${service.id}"
-                data-package="${item.name}"
-            >
-                Chọn gói
-            </button>
+                    <!-- [DEV: Thảo] Chọn gói để đặt tiệc -->
+<button
+    type="button"
+    class="btn btn-primary btn-full"
+    data-service="${service.id}"
+    data-package="${item.name}"
+>
+    Chọn gói
+</button>
+
+<!-- [DEV: Thảo] Thêm gói dịch vụ vào giỏ hàng -->
+<button
+    type="button"
+    class="btn btn-secondary btn-full"
+    data-cart-add="${service.id}"
+    data-package="${item.name}"
+>
+    <i class="fa-solid fa-cart-plus"></i>
+    Thêm vào giỏ hàng
+</button>
 
         </article>
 
@@ -587,23 +599,65 @@ serviceGrid.addEventListener("click", event => {
         selectService(id, "Basic");
     }
 });
+// ==========================================
+// [DEV: Thảo] XỬ LÝ CHỌN GÓI VÀ THÊM VÀO GIỎ
+// ==========================================
 
 $("serviceDetail").addEventListener("click", event => {
 
-    const button = event.target.closest(
-        "button[data-service]"
-    );
+    // 1. Xử lý nút Thêm vào giỏ hàng
+    const cartButton = event.target.closest("button[data-cart-add]");
 
-    if (!button) return;
+    if (cartButton) {
+
+        const serviceId = cartButton.dataset.cartAdd;
+        const packageName = cartButton.dataset.package;
+
+        const service = getService(serviceId);
+
+        if (!service) {
+            alert("Không tìm thấy dịch vụ.");
+            return;
+        }
+
+        const selectedPackage = service.packages.find(
+            item => item.name === packageName
+        );
+
+        if (!selectedPackage) {
+            alert("Không tìm thấy gói dịch vụ.");
+            return;
+        }
+
+        const packageData = {
+            id: `${service.id}-${packageName.toLowerCase()}`,
+            name: `${service.name} - ${packageName}`,
+            pricePerPax: selectedPackage.price,
+            minPax: service.minimum,
+            pax: service.minimum,
+            category: service.name,
+            image: service.image
+        };
+
+        if (addToCart(packageData)) {
+            renderCartUI();
+        }
+
+        return;
+    }
+
+    // 2. Xử lý nút Chọn gói để đặt tiệc
+    const bookingButton = event.target.closest("button[data-service]");
+
+    if (!bookingButton) return;
 
     serviceModal.close();
 
     selectService(
-        button.dataset.service,
-        button.dataset.package
+        bookingButton.dataset.service,
+        bookingButton.dataset.package
     );
 });
-
 // ==========================================
 // 07. BOOKING OPTIONS
 // ==========================================

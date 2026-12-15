@@ -21,7 +21,6 @@
     --radius: 12px;
     --transition: 0.3s ease;
 }
-
 /* 02. RESET */
 
 * {
@@ -3919,5 +3918,444 @@ section:has(#feedbackSlider) h2 {
 
     .tet-footer-wish p {
         font-size: 13px;
+    }
+}
+
+/* =================================
+   TET 2027 - FOOTER
+================================= */
+
+.footer {
+    background: linear-gradient(
+        135deg, #881426, #500b16
+    );
+    color: #fff5e5;
+    padding: 60px 0 0;
+    border-top: 4px solid #d4af37;
+}
+
+.footer .footer-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+    gap: 32px;
+    padding-bottom: 40px;
+}
+
+/* FOOTER BRAND */
+
+.footer .footer-brand h2 {
+    color: #f5d78e;
+    font-size: 32px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+}
+
+.footer .footer-brand span {
+    color: #d4af37;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.footer .footer-brand p {
+    color: #fff5e5;
+    line-height: 1.8;
+    margin-top: 18px;
+}
+
+.tet-footer-slogan {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #f5d78e;
+    border: 1px solid #d4af37;
+    border-radius: 30px;
+    padding: 10px 18px;
+    margin-top: 18px;
+    font-size: 13px;
+}
+
+/* FOOTER LINKS */
+
+.footer h3 {
+    color: #f5d78e;
+    font-size: 17px;
+    margin-bottom: 22px;
+}
+
+.footer .footer-links a {
+    display: block;
+    color: #fff5e5;
+    text-decoration: none;
+    margin-bottom: 12px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.footer .footer-links a:hover {
+    color: #f5d78e;
+    transform: translateX(5px);
+}
+
+/* FOOTER CONTACT */
+
+.footer .footer-contact p {
+    color: #fff5e5;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 16px;
+    overflow-wrap: anywhere;
+}
+
+.footer .footer-contact i {
+    color: #d4af37;
+    width: 22px;
+    margin-right: 5px;
+}
+
+/* NEW YEAR WISH */
+
+.tet-footer-wish {
+    text-align: center;
+    border-top: 1px solid rgba(212, 175, 55, 0.4);
+    padding: 32px 15px;
+}
+
+.tet-footer-wish h2 {
+    color: #f5d78e;
+    font-size: 30px;
+    margin: 16px 0 10px;
+}
+
+.tet-footer-wish p {
+    color: #fff5e5;
+    font-size: 15px;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+}
+
+.tet-footer-decoration {
+    color: #d4af37;
+    font-size: 14px;
+}
+
+/* FOOTER BOTTOM */
+
+.footer .footer-bottom {
+    background: rgba(0, 0, 0, 0.15);
+    border-top: 1px solid rgba(212, 175, 55, 0.3);
+    padding: 22px 15px;
+    text-align: center;
+}
+
+.footer .footer-bottom p {
+    color: #e8cbbd;
+    font-size: 13px;
+    line-height: 1.8;
+    margin: 4px 0;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 992px) {
+    .footer .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 576px) {
+    .footer .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .footer {
+        padding-top: 40px;
+    }
+
+    .tet-footer-wish h2 {
+        font-size: 24px;
+    }
+
+    .tet-footer-wish p {
+        font-size: 13px;
+    }
+}
+
+
+/* =========================================
+   [DEV: Thảo] CSS NÚT GIỎ HÀNG VÀ DRAWER
+   Module 2.4.1
+========================================= */
+
+/* Nút Giỏ hàng trên Header */
+.btn-cart {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+}
+
+.btn-cart:hover {
+    background: var(--primary);
+    color: white;
+}
+
+/* Badge đếm số gói tiệc */
+.cart-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 50px;
+    background: #dc2626;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* Khóa cuộn trang khi mở giỏ hàng */
+body.cart-open {
+    overflow: hidden;
+}
+
+/* Lớp nền tối */
+.cart-drawer-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 9998;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.cart-drawer-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Khung Drawer */
+.cart-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 440px;
+    max-width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    background: #ffffff;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    box-shadow: -5px 0 25px rgba(0, 0, 0, 0.15);
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+}
+
+.cart-drawer.is-open {
+    transform: translateX(0);
+}
+
+/* Header Drawer */
+.cart-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.cart-drawer-header h2 {
+    margin: 0;
+    font-size: 20px;
+    color: var(--primary, #333333);
+}
+
+.cart-close-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: #f3f4f6;
+    color: #333333;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.cart-close-btn:hover {
+    background: #e5e7eb;
+}
+
+/* Nội dung Drawer */
+.cart-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+/* Trạng thái giỏ hàng trống */
+.cart-empty {
+    padding: 55px 15px;
+    text-align: center;
+    color: #888888;
+}
+
+.cart-empty i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    color: #cccccc;
+}
+
+.cart-empty p {
+    font-size: 15px;
+}
+
+/* Sản phẩm trong giỏ */
+.cart-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 18px 0;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.cart-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.cart-item-info h4 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    color: #333333;
+}
+
+.cart-item-info p {
+    margin: 5px 0;
+    font-size: 13px;
+    color: #777777;
+}
+
+.cart-item-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+/* Tăng giảm số khách */
+.cart-quantity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cart-quantity button {
+    width: 30px;
+    height: 30px;
+    border: 1px solid #dddddd;
+    border-radius: 6px;
+    background: #ffffff;
+    cursor: pointer;
+    font-size: 18px;
+}
+
+.cart-quantity button:hover {
+    background: #f3f4f6;
+}
+
+.cart-quantity span {
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* Thành tiền từng gói */
+.cart-item-total {
+    font-size: 14px;
+    color: var(--primary, #333333);
+}
+
+/* Nút xóa */
+.cart-remove-btn {
+    border: none;
+    background: transparent;
+    color: #dc2626;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* Footer Drawer */
+.cart-drawer-footer {
+    padding: 20px;
+    border-top: 1px solid #eeeeee;
+    background: #ffffff;
+}
+
+/* Tổng tiền */
+.cart-subtotal {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+.cart-subtotal strong {
+    color: var(--primary, #333333);
+    font-size: 17px;
+}
+
+/* Nút tiến hành đặt tiệc */
+.cart-checkout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 14px;
+    border-radius: 8px;
+    background: var(--primary, #333333);
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+    transition: opacity 0.2s ease;
+}
+
+.cart-checkout-btn:hover {
+    opacity: 0.85;
+}
+
+/* Responsive điện thoại */
+@media (max-width: 576px) {
+    .cart-drawer {
+        width: 100%;
+    }
+
+    .cart-drawer-header {
+        padding: 16px;
+    }
+
+    .cart-drawer-body {
+        padding: 16px;
+    }
+
+    .cart-item {
+        flex-direction: column;
+    }
+
+    .cart-item-controls {
+        align-items: flex-start;
     }
 }

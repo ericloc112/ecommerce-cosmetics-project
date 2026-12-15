@@ -75,10 +75,19 @@
                     <button type="button" id="langEN">EN</button>
                 </div>
 
-                <button type="button" class="btn-login" id="loginBtn">
-                    <i class="fa-regular fa-user"></i>
-                    <span id="loginText">Đăng nhập</span>
-                </button>
+
+<!-- [DEV: Thảo] Module Giỏ hàng (2.4.1) -->
+<a href="pages/cart/index.html" class="btn-cart" id="cartBtn">
+    <i class="fa-solid fa-cart-shopping"></i>
+    <span>Giỏ hàng</span>
+    <span class="cart-badge" id="cartCount">0</span>
+</a>
+
+<button type="button" class="btn-login" id="loginBtn">
+    <i class="fa-regular fa-user"></i>
+    <span id="loginText">Đăng nhập</span>
+</button>
+
 
                 <a href="#booking" class="btn btn-primary" data-i18n="bookNow">
                     Đặt tiệc ngay
@@ -1234,6 +1243,48 @@
 <script src="js/voucher.js" defer></script>
 <!-- [DEV: Võ Thị Ngọc Hiển & Nguyễn Thị Kim Nguyên] Cổng thanh toán Sandbox (2.5.1 & 2.5.2) -->
 <script src="js/payment.js" defer></script>
-</body>
+<!-- [DEV: Thảo] Module Giỏ hàng (2.4.1) -->
+<script src="js/cart.js" defer></script>
 
+<!-- [DEV: Thảo] Drawer Giỏ hàng (2.4.1) -->
+<div class="cart-drawer-overlay" id="cartOverlay"></div>
+
+<aside class="cart-drawer" id="cartDrawer"
+    role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+
+    <div class="cart-drawer-header">
+        <h2 id="cartTitle">
+            <i class="fa-solid fa-cart-shopping"></i>
+            Giỏ hàng sự kiện
+        </h2>
+
+        <button type="button" id="closeCartBtn"
+            class="cart-close-btn" aria-label="Đóng giỏ hàng">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <div class="cart-drawer-body" id="cartDrawerBody">
+        <div class="cart-empty" id="cartEmpty">
+            <i class="fa-solid fa-basket-shopping"></i>
+            <p>Giỏ hàng của bạn đang trống.</p>
+        </div>
+
+        <div id="cartItems"></div>
+    </div>
+
+    <div class="cart-drawer-footer">
+        <div class="cart-subtotal">
+            <span>Tạm tính (chưa gồm VAT):</span>
+            <strong id="cartSubtotal">0 ₫</strong>
+        </div>
+
+        <a href="pages/booking/index.html" class="cart-checkout-btn">
+            Tiến hành đặt tiệc
+            <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    </div>
+</aside>
+
+</body>
 </html>
