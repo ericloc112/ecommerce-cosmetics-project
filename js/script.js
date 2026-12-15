@@ -1504,66 +1504,124 @@ function initializeWebsite() {
 
 initializeWebsite();
 
-// 19. DEMO ACCOUNT (local browser only; no real authentication)
-function initializeAccount() {
+// 19. ACCOUNT LOGIN
+async function initializeAccount() {
     const btn = document.getElementById("loginBtn") || document.querySelector(".btn-login");
     const text = document.getElementById("loginText");
-    const login = $("loginModal"), register = $("registerModal");
-    const lf = $("loginForm"), rf = $("registerForm");
-    if (!btn || !text || !login || !register || !lf || !rf) {
+    const login = $("loginModal");
+    const lf = $("loginForm");
+    const message = $("loginMessage");
+    if (!btn || !text || !login || !lf || !message) {
         console.error("TEAVENTO: missing account HTML elements"); return;
     }
-    const usersKey = "teaventoDemoUsers", sessionKey = "teaventoCurrentUser";
-    function read(key, fallback) {
-        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
-        catch { return fallback; }
-    }
-    function users() { const list = read(usersKey, []); return Array.isArray(list) ? list : []; }
-    function current() { const u = read(sessionKey, null); return u && typeof u.name === "string" ? u : null; }
+    let user = null;
+    window.teaventoCurrentUser = null;
     function update() {
-        const u = current();
-        text.textContent = u ? u.name.trim().split(/\s+/).slice(-2).join(" ") : "Đăng nhập";
-        btn.title = u ? "Bấm để đăng xuất" : "Đăng nhập tài khoản";
+        window.teaventoCurrentUser = user;
+        const name = user && (user.full_name || user.username);
+        text.textContent = name ? name.trim().split(/\s+/).slice(-2).join(" ") : "Đăng nhập";
+        btn.title = user ? "Bấm để đăng xuất" : "Đăng nhập tài khoản";
     }
-    function open(modal) { login.hidden = true; register.hidden = true; modal.hidden = false; }
-    function bind(id, fn) { $(id)?.addEventListener("click", e => { e.preventDefault(); fn(); }); }
-    btn.addEventListener("click", () => {
-        if (current()) {
-            if (confirm("Bạn có muốn đăng xuất không?")) { localStorage.removeItem(sessionKey); update(); }
-        } else open(login);
-    });
-    bind("closeLogin", () => login.hidden = true);
-    bind("closeRegister", () => register.hidden = true);
-    bind("showRegister", () => open(register));
-    bind("showLogin", () => open(login));
-    [login, register].forEach(m => m.addEventListener("click", e => { if (e.target === m) m.hidden = true; }));
-    document.addEventListener("keydown", e => { if (e.key === "Escape") { login.hidden = true; register.hidden = true; } });
-    // Fixed demo password only. Never store or request real passwords.
-    const demoPassword = "123456";
-    rf.addEventListener("submit", e => {
-        e.preventDefault();
-        const name = $("registerName").value.trim(), email = $("registerEmail").value.trim().toLowerCase();
-        const password = $("registerPassword").value;
-        if (!name || !email || password !== demoPassword || password !== $("confirmPassword").value) {
-            alert("Vui lòng nhập đầy đủ thông tin và dùng mật khẩu demo 123456 ở cả hai ô."); return;
+    function showMessage(textContent, isError = true) {
+        message.textContent = textContent;
+        message.style.color = isError ? "#b91c1c" : "#166534";
+        message.hidden = !textContent;
+    }
+    function getServerError(error) {
+        if (window.location.protocol === "file:" || error instanceof TypeError) {
+            return "Không kết nối được máy chủ. Hãy chạy `npm start` trong thư mục dự án rồi mở http://localhost:3000.";
         }
-        const list = users();
-        if (list.some(u => u.email === email)) { alert("Email đã đăng ký. Hãy đăng nhập bằng mật khẩu demo 123456."); open(login); return; }
-        list.push({name, email, createdAt: new Date().toISOString()});
-        try { localStorage.setItem(usersKey, JSON.stringify(list)); } catch { alert("Không thể lưu tài khoản demo."); return; }
-        rf.reset(); $("loginEmail").value = email; open(login); alert("Đăng ký tài khoản demo thành công!");
+        return error.message || "Đăng nhập không thành công.";
+    }
+    btn.addEventListener("click", () => {
+        if (!user) {
+            login.hidden = false;
+            showMessage(window.location.protocol === "file:"
+                ? "Bạn đang mở file trực tiếp. Hãy chạy `npm start`, sau đó mở http://localhost:3000."
+                : "");
+            return;
+        }
+        window.location.assign("/pages/profile/index.html");
     });
-    lf.addEventListener("submit", e => {
-        e.preventDefault();
-        const email = $("loginEmail").value.trim().toLowerCase();
-        const u = users().find(u => u.email === email);
-        if (!u || $("loginPassword").value !== demoPassword) { alert("Email chưa đăng ký hoặc sai mật khẩu demo (123456)."); return; }
-        try { localStorage.setItem(sessionKey, JSON.stringify({name:u.name,email:u.email})); } catch { alert("Không thể lưu phiên demo."); return; }
-        lf.reset(); login.hidden = true; update(); alert("Đăng nhập demo thành công!");
+    $("closeLogin").addEventListener("click", () => { login.hidden = true; });
+    login.addEventListener("click", (event) => {
+        if (event.target === login) login.hidden = true;
     });
-    $("registerPassword").placeholder = "Mật khẩu demo: 123456";
-    $("loginPassword").placeholder = "Mật khẩu demo: 123456";
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") login.hidden = true;
+    });
+    lf.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (window.location.protocol === "file:") {
+            showMessage("Bạn đang mở file trực tiếp. Hãy chạy `npm start`, sau đó mở http://localhost:3000.");
+            return;
+        }
+
+        const submitButton = lf.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        showMessage("Đang kiểm tra tài khoản...", false);
+
+        try {
+            const response = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: $("loginEmail").value.trim(),
+                    password: $("loginPassword").value
+                })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Đăng nhập không thành công.");
+
+            user = result.user;
+            update();
+            lf.reset();
+            if (
+                user.role === "admin" &&
+                typeof user.username === "string" &&
+                user.username.toLowerCase().startsWith("admin")
+            ) {
+                window.location.assign("/pages/admin/index.html");
+                return;
+            }
+            if (new URLSearchParams(window.location.search).get("login") === "required") {
+                const next = new URLSearchParams(window.location.search).get("next");
+                if (next === "profile" && user.role === "customer") {
+                    window.location.assign("/pages/profile/index.html");
+                    return;
+                }
+                if ((next === "admin" || !next) && user.role === "admin") {
+                    window.location.assign("/pages/admin/index.html");
+                    return;
+                }
+                showMessage("Tài khoản này không có quyền truy cập trang được yêu cầu.");
+                return;
+            }
+            showMessage("");
+            login.hidden = true;
+        } catch (error) {
+            showMessage(getServerError(error));
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+
+    if (window.location.protocol !== "file:") {
+        try {
+            const response = await fetch("/api/auth/session");
+            if (response.ok) {
+                const result = await response.json();
+                user = result.user;
+            }
+        } catch (error) {
+            console.error("Could not check the current login session:", getServerError(error));
+        }
+    }
     update();
+    if (new URLSearchParams(window.location.search).get("login") === "required") {
+        login.hidden = false;
+        showMessage("Vui lòng đăng nhập để tiếp tục.");
+    }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeAccount);
 else initializeAccount();
@@ -1720,9 +1778,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     feedbackBtn.addEventListener("click", function () {
 
-        const user = JSON.parse(
-            localStorage.getItem("teaventoCurrentUser") || "null"
-        );
+        const user = window.teaventoCurrentUser;
 
         if (user && user.name) {
 
