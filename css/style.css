@@ -21,7 +21,6 @@
     --radius: 12px;
     --transition: 0.3s ease;
 }
-
 /* 02. RESET */
 
 * {
@@ -4360,4 +4359,3 @@ body.cart-open {
         align-items: flex-start;
     }
 }
-

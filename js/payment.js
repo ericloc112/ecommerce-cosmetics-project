@@ -100,11 +100,16 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-open-gateway").addEventListener("click", () => {
     const gateway = document.querySelector('input[name="pay_gateway"]:checked').value;
     const appliedVoucher = JSON.parse(localStorage.getItem("teavento_applied_voucher") || "null");
-    const subtotalInput = document.getElementById("voucher-test-subtotal");
-    const rawSubtotal = subtotalInput ? Number(subtotalInput.value) || 2500000 : 2500000;
+    const totalText = document.getElementById("totalPrice")?.textContent || "";
+    const rawSubtotal = Number(totalText.replace(/[^\d]/g, "")) || 0;
+    if (rawSubtotal <= 0) {
+      alert("Vui lòng chọn dịch vụ và số khách để có báo giá trước.");
+      return;
+    }
 
-    const finalAmount = appliedVoucher && appliedVoucher.valid ? appliedVoucher.finalTotal : rawSubtotal;
-    const voucherCode = appliedVoucher && appliedVoucher.valid ? appliedVoucher.voucher.code : "Không áp dụng";
+    const voucherIsCurrent = appliedVoucher && appliedVoucher.valid && appliedVoucher.subtotal === rawSubtotal;
+    const finalAmount = voucherIsCurrent ? appliedVoucher.finalTotal : rawSubtotal;
+    const voucherCode = voucherIsCurrent ? appliedVoucher.voucher.code : "Không áp dụng";
     const customerInput = document.querySelector('input[type="text"]');
     const customerName = customerInput && customerInput.value.trim() ? customerInput.value.trim() : "Khách Doanh Nghiệp Demo";
 
@@ -116,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
       customerName,
       gateway,
       subtotal: rawSubtotal,
-      discount: appliedVoucher && appliedVoucher.valid ? appliedVoucher.discount : 0,
+      discount: voucherIsCurrent ? appliedVoucher.discount : 0,
       finalAmount,
       voucherCode,
       checksum,
