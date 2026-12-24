@@ -80,6 +80,36 @@ Dự án cho bài cuối kỳ
 * **Database:** MySQL / PostgreSQL
 * **Công cụ quản lý & lưu trữ:** Git, GitHub Repository (Public), VS Code, GitHub Issues
 
+## Chạy đăng nhập Supabase ở môi trường local
+1. Cài Node.js, sau đó chạy `npm install`.
+2. Sao chép `.env.example` thành `.env`; điền `SUPABASE_URL` và `SUPABASE_SECRET_KEY` lấy từ cấu hình dự án Supabase. Chỉ backend được dùng secret key; không đưa key này vào mã frontend hoặc Git. `SUPABASE_SERVICE_ROLE_KEY` vẫn được hỗ trợ để tương thích cấu hình cũ.
+3. Đảm bảo `accounts.password_hash` chứa mật khẩu đã băm bằng bcrypt (không lưu mật khẩu dạng chữ thường). Để tạo hash cho tài khoản thử nghiệm, chạy `node -e "require('bcryptjs').hash('your-test-password', 12).then(console.log)"` rồi lưu kết quả vào cột này.
+4. Chạy `npm start` và mở `http://localhost:3000`. Dùng trang này thay vì mở `index.html` trực tiếp hoặc dùng Live Server vì đăng nhập cần API Node.
+
+## Triển khai
+
+GitHub Pages chỉ phục vụ frontend tĩnh, không chạy được Express trong `server.js`. GitHub Actions secrets cũng không tự động trở thành biến môi trường của website đã deploy; không đưa `SUPABASE_SECRET_KEY` vào frontend hoặc artifact. Để dùng đầy đủ đăng nhập, admin và truy vấn dữ liệu, cần deploy ứng dụng/backend lên một Node.js host và đặt `SUPABASE_URL` cùng `SUPABASE_SECRET_KEY` trong phần cấu hình biến môi trường của host. `SUPABASE_PUBLISHABLE_KEY` chỉ dành cho truy cập Supabase từ frontend và hiện không được backend này sử dụng.
+
+`server.js` đọc trực tiếp các biến môi trường của tiến trình, nên production không cần tệp `.env`; `dotenv` chỉ hỗ trợ môi trường local. Nếu frontend chạy trên GitHub Pages và backend ở host khác, cần cấu hình địa chỉ API, CORS và cookie đăng nhập phù hợp với host đó trước khi deploy.
+
+Workflow [pages.yml](.github/workflows/pages.yml) deploy giao diện tĩnh từ nhánh `main` hoặc khi chạy thủ công. Trong Settings → Pages, đặt Source là **GitHub Actions**. Bản GitHub Pages hiện không có backend nên đăng nhập, profile, admin, voucher và các API/database requests sẽ chưa hoạt động. Workflow không sử dụng `SUPABASE_SECRET_KEY`; publishable key cũng chưa được dùng cho tới khi hoàn tất chuyển các truy vấn sang Supabase Auth + RLS.
+
+Trang chi tiết dịch vụ đọc dữ liệu từ `services` và `categories` qua API `/api/services`; cần tạo hai bảng và thêm dữ liệu dịch vụ trong Supabase trước khi mở trang.
+
+Trang profile khách hàng dùng `profiles.account_id` liên kết với `accounts.id`. Email đăng nhập lấy từ `accounts` và chỉ đọc; khách hàng có thể cập nhật họ tên, số điện thoại, địa chỉ và tên công ty. Nút đăng xuất nằm cạnh nút lưu thay đổi và đưa khách về trang chủ.
+
+Trang profile có mục quản lý đơn hàng đọc từ `orders` và `order_items` trên Supabase, chỉ trả về đơn thuộc `account_id` của khách hàng đang đăng nhập. Tạo hai bảng bằng [`database/create_orders_schema.sql`](database/create_orders_schema.sql) trước khi sử dụng mục này. Luồng thanh toán sandbox hiện tại vẫn ghi vào `localStorage`; việc tạo đơn Supabase cần được nối ở backend để xác thực giá từ dữ liệu máy chủ.
+
+Trang quản trị dùng tài khoản có `accounts.role = 'admin'`; username bắt đầu bằng `admin` sẽ được chuyển tới dashboard sau đăng nhập, nhưng tiền tố username không tự cấp quyền. Dashboard truy vấn khách hàng từ `accounts`/`profiles`, đơn mới từ `orders`/`order_items`, yêu cầu cũ từ `bookings`, gói từ `services` và CRUD danh mục từ `categories`. Các API admin đều được bảo vệ ở backend.
+
+Schema hiện dùng cho đăng nhập là `profiles.account_id BIGINT` liên kết với `accounts.id`. Không chạy chung schema cũ tạo `profiles.id UUID` từ `auth.users`; hai cấu trúc này không tương thích. Chạy lại [`database/enable_accounts_profiles_rls.sql`](database/enable_accounts_profiles_rls.sql) để gỡ các policy công khai có thể đọc/ghi hồ sơ và đơn đặt tiệc.
+
+Trang đặt tiệc tải voucher đang hoạt động từ `vouchers` qua API `/api/vouchers` và tính giảm giá dựa trên báo giá hiện tại.
+
+Để bảo vệ password hash, thông tin cá nhân và các bảng voucher khỏi Data API công khai, chạy [`database/enable_accounts_profiles_rls.sql`](database/enable_accounts_profiles_rls.sql) trong Supabase SQL Editor. API Node dùng secret key ở backend để truy cập các bảng này; không đặt key đó ở frontend.
+
+Phiên đăng nhập được lưu phía máy chủ trong bộ nhớ và cookie `HttpOnly`; khởi động lại server sẽ đăng xuất các phiên hiện tại. Cấu hình này phù hợp chạy local/đồ án, không thay thế session store bền vững khi triển khai production.
+
 ---
 
 ## 6. Kế hoạch thực hiện
