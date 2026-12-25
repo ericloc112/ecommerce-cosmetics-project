@@ -4,12 +4,8 @@
   },
   "dependencies": {
     "@supabase/server": "^1.10.0",
-<<<<<<< HEAD
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
-=======
-    "@supabase/supabase-js": "^2.120.0",
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
     "bcryptjs": "^3.0.2",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",

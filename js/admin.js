@@ -14,7 +14,6 @@ const orderStatusTransitions = {
   cancelled: ["cancelled"]
 };
 
-<<<<<<< HEAD
 const ACCOUNT_ROLES = ["admin", "manager", "staff", "viewer", "customer"];
 const FALLBACK_IMAGE = "images/hero.jpg";
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -30,8 +29,6 @@ const adminState = {
   currentRole: null
 };
 
-=======
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
 function formatCurrency(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "—";
@@ -42,7 +39,6 @@ function formatCurrency(value) {
   }).format(amount);
 }
 
-<<<<<<< HEAD
 function escapeAttr(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -53,15 +49,10 @@ function escapeAttr(value) {
 function setStatus(elementId, message, isError = false) {
   const element = document.getElementById(elementId);
   if (!element) return;
-=======
-function setStatus(elementId, message, isError = false) {
-  const element = document.getElementById(elementId);
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
   element.textContent = message;
   element.style.color = isError ? "#b91c1c" : "#166534";
 }
 
-<<<<<<< HEAD
 function showToast(message, isError = false) {
   const toast = document.getElementById("tv-toast");
   if (!toast) return;
@@ -74,8 +65,6 @@ function showToast(message, isError = false) {
   }, 3500);
 }
 
-=======
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
 async function adminRequest(url, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (options.body) headers["Content-Type"] = "application/json";
@@ -84,11 +73,7 @@ async function adminRequest(url, options = {}) {
   try {
     response = await fetch(url, { ...options, headers });
   } catch {
-<<<<<<< HEAD
     throw new Error("Không thể kết nối máy chủ quản trị.");
-=======
-    throw new Error("Không thể kết nối máy chủ quản trị.")
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
   }
 
   let result;
@@ -136,7 +121,6 @@ function renderEmptyRow(tbody, columnCount, message) {
   tbody.replaceChildren(row);
 }
 
-<<<<<<< HEAD
 function createActionCell(buttons, statusElement = null) {
   const cell = document.createElement("td");
   const wrap = document.createElement("div");
@@ -223,8 +207,6 @@ async function loadSessionBadge() {
   }
 }
 
-=======
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
 async function loadCustomers() {
   const tbody = document.getElementById("admin-customers-body");
   setStatus("customers-status", "Đang tải khách hàng...");
@@ -236,11 +218,8 @@ async function loadCustomers() {
 
     if (!customers.length) {
       renderEmptyRow(tbody, 7, "Chưa có tài khoản khách hàng.");
-<<<<<<< HEAD
       setStatus("customers-status", "");
       return;
-=======
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
     }
 
     customers.forEach((customer) => {
@@ -248,24 +227,16 @@ async function loadCustomers() {
       const row = document.createElement("tr");
       row.append(createCell(customer.username), createCell(customer.email));
 
-<<<<<<< HEAD
       const fullName = createInput(profile?.full_name || customer.username, 150);
       const phone = createInput(profile?.phone, 30, "tel");
       const address = createTextarea(profile?.address, 500);
       const company = createInput(profile?.company_name, 150);
-=======
-      const fullName = createInput(profile && profile.full_name || customer.username, 150);
-      const phone = createInput(profile && profile.phone, 30, "tel");
-      const address = createTextarea(profile && profile.address, 500);
-      const company = createInput(profile && profile.company_name, 150);
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
       [fullName, phone, address, company].forEach((input) => {
         const cell = document.createElement("td");
         cell.appendChild(input);
         row.appendChild(cell);
       });
 
-<<<<<<< HEAD
       const saveBtn = document.createElement("button");
       saveBtn.type = "button";
       saveBtn.className = "btn btn-primary";
@@ -275,23 +246,6 @@ async function loadCustomers() {
       saveBtn.addEventListener("click", () =>
         runRowAction(saveBtn, statusEl, "Đang lưu...", "Đã lưu.", () =>
           adminRequest(`/api/admin/customers/${encodeURIComponent(customer.id)}`, {
-=======
-      const actionCell = document.createElement("td");
-      const actions = document.createElement("div");
-      actions.className = "row-actions";
-      const saveButton = document.createElement("button");
-      saveButton.type = "button";
-      saveButton.className = "btn btn-primary";
-      saveButton.textContent = "Lưu";
-      const message = document.createElement("small");
-      message.className = "row-status";
-      saveButton.addEventListener("click", async () => {
-        saveButton.disabled = true;
-        message.textContent = "Đang lưu...";
-        message.style.color = "";
-        try {
-          await adminRequest(`/api/admin/customers/${encodeURIComponent(customer.id)}`, {
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
             method: "PATCH",
             body: JSON.stringify({
               full_name: fullName.value.trim(),
@@ -299,27 +253,11 @@ async function loadCustomers() {
               address: address.value.trim(),
               company_name: company.value.trim()
             })
-<<<<<<< HEAD
           })
         )
       );
 
       row.appendChild(createActionCell([saveBtn], statusEl));
-=======
-          });
-          message.textContent = "Đã lưu.";
-          message.style.color = "#166534";
-        } catch (error) {
-          message.textContent = error.message;
-          message.style.color = "#b91c1c";
-        } finally {
-          saveButton.disabled = false;
-        }
-      });
-      actions.appendChild(saveButton);
-      actionCell.append(actions, message);
-      row.appendChild(actionCell);
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
       tbody.appendChild(row);
     });
 
@@ -356,16 +294,12 @@ async function loadOrders() {
 
     if (!orders.length) {
       renderEmptyRow(tbody, 8, "Chưa có đơn hàng trên Supabase.");
-<<<<<<< HEAD
       setStatus("orders-status", "");
       return;
-=======
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
     }
 
     orders.forEach((order) => {
       const row = document.createElement("tr");
-<<<<<<< HEAD
 
       const customerCell = document.createElement("td");
       const orderCode = document.createElement("div");
@@ -392,42 +326,12 @@ async function loadOrders() {
           const line = document.createElement("div");
           line.textContent = `${item.service_name} — ${item.package_name} × ${item.quantity}`;
           itemsCell.appendChild(line);
-=======
-      const customerCell = document.createElement("td");
-      const customerName = document.createElement("strong");
-      customerName.textContent = order.customer && (order.customer.full_name || order.customer.username) || "Khách hàng";
-      const customerEmail = document.createElement("small");
-      customerEmail.textContent = order.customer && order.customer.email || "";
-      customerCell.append(customerName, document.createElement("br"), customerEmail);
-      const orderCode = document.createElement("div");
-      orderCode.textContent = order.order_code;
-      customerCell.prepend(orderCode);
-      row.appendChild(customerCell);
-
-      const eventCell = document.createElement("td");
-      const eventDate = order.event_date
-        ? new Date(`${order.event_date}T00:00:00`).toLocaleDateString("vi-VN")
-        : "—";
-      eventCell.textContent = `${eventDate} · ${order.setup_time_slot || "Chưa có khung giờ"}`;
-      row.appendChild(eventCell);
-      row.appendChild(createCell([order.event_address, order.district].filter(Boolean).join(", ")));
-      row.appendChild(createCell(order.guest_count));
-      const itemsCell = document.createElement("td");
-      if (Array.isArray(order.order_items) && order.order_items.length) {
-        order.order_items.forEach((item) => {
-          const itemLine = document.createElement("div");
-          itemLine.textContent = `${item.service_name} — ${item.package_name} × ${item.quantity}`;
-          itemsCell.appendChild(itemLine);
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
         });
       } else {
         itemsCell.textContent = "Chưa có chi tiết món";
       }
       row.appendChild(itemsCell);
-<<<<<<< HEAD
 
-=======
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
       const amountCell = document.createElement("td");
       const subtotal = document.createElement("div");
       subtotal.textContent = `Tạm tính: ${formatCurrency(order.subtotal)}`;
@@ -436,7 +340,6 @@ async function loadOrders() {
       const total = document.createElement("strong");
       total.textContent = `Tổng: ${formatCurrency(order.total_amount)}`;
       amountCell.append(subtotal, discount, total);
-<<<<<<< HEAD
       row.append(amountCell, createCell(order.payment_status));
 
       const actionCell = document.createElement("td");
@@ -449,42 +352,15 @@ async function loadOrders() {
 
       updateBtn.addEventListener("click", () =>
         runRowAction(updateBtn, statusEl, "Đang cập nhật...", "Đã cập nhật trạng thái.", async () => {
-=======
-      row.appendChild(amountCell);
-      row.appendChild(createCell(order.payment_status));
-
-      const actionCell = document.createElement("td");
-      const select = createOrderStatusSelect(order.order_status);
-      const updateButton = document.createElement("button");
-      updateButton.type = "button";
-      updateButton.className = "btn btn-outline";
-      updateButton.textContent = "Cập nhật";
-      const message = document.createElement("small");
-      message.className = "row-status";
-      updateButton.addEventListener("click", async () => {
-        updateButton.disabled = true;
-        message.textContent = "Đang cập nhật...";
-        try {
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
           await adminRequest(`/api/admin/orders/${encodeURIComponent(order.id)}/status`, {
             method: "PATCH",
             body: JSON.stringify({ order_status: select.value })
           });
           await loadOrders();
-<<<<<<< HEAD
         })
       );
 
       actionCell.append(select, updateBtn, statusEl);
-=======
-        } catch (error) {
-          message.textContent = error.message;
-          message.style.color = "#b91c1c";
-          updateButton.disabled = false;
-        }
-      });
-      actionCell.append(select, updateButton, message);
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
       row.appendChild(actionCell);
       tbody.appendChild(row);
     });
@@ -506,11 +382,8 @@ async function loadBookings() {
 
     if (!bookings.length) {
       renderEmptyRow(tbody, 8, "Chưa có yêu cầu nào trong bảng bookings.");
-<<<<<<< HEAD
       setStatus("bookings-status", "");
       return;
-=======
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
     }
 
     bookings.forEach((booking) => {
@@ -521,15 +394,10 @@ async function loadBookings() {
       const customerContact = document.createElement("small");
       customerContact.textContent = [booking.company_name, booking.email, booking.phone].filter(Boolean).join(" · ");
       customerCell.append(customerName, document.createElement("br"), customerContact);
-<<<<<<< HEAD
-=======
-      row.appendChild(customerCell);
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
 
       const eventDate = booking.event_date
         ? new Date(`${booking.event_date}T00:00:00`).toLocaleDateString("vi-VN")
         : "—";
-<<<<<<< HEAD
 
       row.append(
         customerCell,
@@ -541,15 +409,6 @@ async function loadBookings() {
         createCell(booking.notes),
         createCell(booking.status)
       );
-=======
-      row.appendChild(createCell(`${eventDate} · ${booking.event_time || "Chưa có giờ"}`));
-      row.appendChild(createCell(booking.service_name));
-      row.appendChild(createCell(booking.location));
-      row.appendChild(createCell(booking.guest_count));
-      row.appendChild(createCell(formatCurrency(booking.total_price)));
-      row.appendChild(createCell(booking.notes));
-      row.appendChild(createCell(booking.status));
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
       tbody.appendChild(row);
     });
 
@@ -559,7 +418,6 @@ async function loadBookings() {
   }
 }
 
-<<<<<<< HEAD
 function renderCategoriesTable() {
   const tbody = document.getElementById("admin-categories-body");
   if (!tbody) return;
@@ -637,96 +495,12 @@ async function loadCategories() {
     adminState.categories = Array.isArray(categories) ? categories : [];
     document.getElementById("kpi-categories").textContent = String(adminState.categories.length);
     renderCategoriesTable();
-=======
-async function loadCategories() {
-  const tbody = document.getElementById("admin-categories-body");
-  setStatus("categories-status", "Đang tải danh mục...");
-
-  try {
-    const { categories } = await adminRequest("/api/admin/categories");
-    document.getElementById("kpi-categories").textContent = String(categories.length);
-    tbody.replaceChildren();
-
-    if (!categories.length) {
-      renderEmptyRow(tbody, 4, "Chưa có danh mục sản phẩm.");
-    }
-
-    categories.forEach((category) => {
-      const row = document.createElement("tr");
-      const name = createInput(category.name, 150);
-      const slug = createInput(category.slug, 100);
-      const description = createTextarea(category.description, 1000);
-      [name, slug, description].forEach((input) => {
-        const cell = document.createElement("td");
-        cell.appendChild(input);
-        row.appendChild(cell);
-      });
-
-      const actionCell = document.createElement("td");
-      const actions = document.createElement("div");
-      actions.className = "row-actions";
-      const saveButton = document.createElement("button");
-      saveButton.type = "button";
-      saveButton.className = "btn btn-primary";
-      saveButton.textContent = "Lưu";
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.className = "btn btn-outline";
-      deleteButton.textContent = "Xóa";
-      const message = document.createElement("small");
-      message.className = "row-status";
-
-      saveButton.addEventListener("click", async () => {
-        saveButton.disabled = true;
-        message.textContent = "Đang lưu...";
-        try {
-          await adminRequest(`/api/admin/categories/${encodeURIComponent(category.id)}`, {
-            method: "PATCH",
-            body: JSON.stringify({
-              name: name.value.trim(),
-              slug: slug.value.trim(),
-              description: description.value.trim()
-            })
-          });
-          message.textContent = "Đã lưu.";
-          message.style.color = "#166534";
-          await loadCategories();
-        } catch (error) {
-          message.textContent = error.message;
-          message.style.color = "#b91c1c";
-        } finally {
-          saveButton.disabled = false;
-        }
-      });
-
-      deleteButton.addEventListener("click", async () => {
-        if (!window.confirm("Xóa danh mục này? Các dịch vụ liên quan sẽ không bị xóa.")) return;
-        deleteButton.disabled = true;
-        message.textContent = "Đang xóa...";
-        try {
-          await adminRequest(`/api/admin/categories/${encodeURIComponent(category.id)}`, { method: "DELETE" });
-          await loadCategories();
-        } catch (error) {
-          message.textContent = error.message;
-          message.style.color = "#b91c1c";
-          deleteButton.disabled = false;
-        }
-      });
-
-      actions.append(saveButton, deleteButton);
-      actionCell.append(actions, message);
-      row.appendChild(actionCell);
-      tbody.appendChild(row);
-    });
-
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
     setStatus("categories-status", "");
   } catch (error) {
     setStatus("categories-status", error.message, true);
   }
 }
 
-<<<<<<< HEAD
 function openServiceDetailModal(service) {
   const backdrop = document.getElementById("tv-detail-backdrop");
   if (!backdrop || !service) return;
@@ -1110,39 +884,12 @@ async function loadServices() {
     adminState.services = Array.isArray(services) ? services : [];
     renderServicesTable();
     renderCategoriesTable();
-=======
-async function loadServices() {
-  const tbody = document.getElementById("admin-services-body");
-  setStatus("services-status", "Đang tải gói dịch vụ...");
-
-  try {
-    const { services } = await adminRequest("/api/services");
-    tbody.replaceChildren();
-
-    if (!services.length) {
-      renderEmptyRow(tbody, 5, "Chưa có gói dịch vụ.");
-    }
-
-    services.forEach((service) => {
-      const row = document.createElement("tr");
-      row.append(
-        createCell(service.name),
-        createCell(service.category_name),
-        createCell(formatCurrency(service.price_per_guest)),
-        createCell(service.min_guests),
-        createCell(service.is_featured ? "Có" : "Không")
-      );
-      tbody.appendChild(row);
-    });
-
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
     setStatus("services-status", "");
   } catch (error) {
     setStatus("services-status", error.message, true);
   }
 }
 
-<<<<<<< HEAD
 async function loadUsers() {
   const tbody = document.getElementById("admin-users-body");
   if (!tbody) return;
@@ -1338,10 +1085,6 @@ function reloadAll() {
 
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("form-add-category")?.addEventListener("submit", async (event) => {
-=======
-document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("form-add-category").addEventListener("submit", async (event) => {
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
     event.preventDefault();
     const form = event.currentTarget;
     const submitButton = form.querySelector('button[type="submit"]');
@@ -1358,25 +1101,17 @@ document.addEventListener("DOMContentLoaded", () => {
         })
       });
       form.reset();
-<<<<<<< HEAD
       await Promise.all([loadCategories(), loadServices()]);
       setStatus("categories-status", "Đã thêm danh mục.");
       showToast("Đã thêm danh mục.");
     } catch (error) {
       setStatus("categories-status", error.message, true);
       showToast(error.message, true);
-=======
-      await loadCategories();
-      setStatus("categories-status", "Đã thêm danh mục.");
-    } catch (error) {
-      setStatus("categories-status", error.message, true);
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
     } finally {
       submitButton.disabled = false;
     }
   });
 
-<<<<<<< HEAD
   document.getElementById("btn-open-service-drawer")?.addEventListener("click", () => openServiceDrawer(null));
   document.getElementById("btn-open-user-drawer")?.addEventListener("click", openUserDrawer);
   document.getElementById("tv-drawer-close")?.addEventListener("click", closeDrawer);
@@ -1389,9 +1124,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("admin-refresh")?.addEventListener("click", reloadAll);
 
   document.getElementById("admin-logout")?.addEventListener("click", async (event) => {
-=======
-  document.getElementById("admin-logout").addEventListener("click", async (event) => {
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
     const button = event.currentTarget;
     button.disabled = true;
     try {
@@ -1403,14 +1135,5 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-<<<<<<< HEAD
   reloadAll();
 });
-=======
-  loadCustomers();
-  loadOrders();
-  loadBookings();
-  loadCategories();
-  loadServices();
-});
->>>>>>> fa26a10d5c3269807f34fc4f87e35991bf7d3adc
