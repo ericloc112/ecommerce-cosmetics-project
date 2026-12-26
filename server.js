@@ -125,7 +125,7 @@ async function startServer() {
   app.use(express.json({ limit: '64kb' }))
 
   const profileColumns = 'account_id, full_name, phone, address, company_name, updated_at'
-  const serviceColumns = 'id, category_id, name, description, price_per_guest, min_guests, image_url, is_featured, metadata'
+  const serviceColumns = 'id, category_id, name, description, price_per_guest, min_guests, image_url, is_featured'
 
   function requireCustomer(req, res, next) {
     const user = getSessionAccount(req)
@@ -914,9 +914,6 @@ async function startServer() {
       updates.is_active = body.is_active === true || body.is_active === 'true' || body.is_active === 1
     }
     if (!Object.keys(updates).length) return res.status(400).json({ error: 'Không có trường nào để cập nhật.' })
-    if (updates.is_active !== undefined) {
-      updates.is_active = updates.is_active === true || updates.is_active === 'true' || updates.is_active === 1
-    }
 
     const { data: user, error } = await supabase
       .from('accounts')
@@ -968,7 +965,6 @@ async function startServer() {
     return res.json({ success: true })
   })
 
-  // Đặt ngay sau route trên (chỉ admin mới có quyền đổi mật khẩu)
   app.patch('/api/admin/users/:id/password', requireStaff, requireAdminOnly, async (req, res) => {
     const targetId = parseRecordId(req.params.id)
     const body = req.body && typeof req.body === 'object' ? req.body : {}
@@ -1020,11 +1016,21 @@ async function startServer() {
     ])
 
     if (servicesResult.error || categoriesResult.error) {
-      return res.status(500).json({ error: 'Không thể tải danh sách dịch vụ lúc này.' })
+      console.error('GET /api/services error:', {
+        servicesError: servicesResult.error,
+        categoriesError: categoriesResult.error
+      })
+      const detail = [servicesResult.error?.message, categoriesResult.error?.message]
+        .filter(Boolean)
+        .join(' | ')
+        .slice(0, 300)
+      return res.status(500).json({
+        error: detail ? `Không thể tải danh sách dịch vụ lúc này: ${detail}` : 'Không thể tải danh sách dịch vụ lúc này.'
+      })
     }
 
-    const categoriesById = new Map(categoriesResult.data.map((c) => [String(c.id), c]))
-    const services = servicesResult.data.map((service) => {
+    const categoriesById = new Map((categoriesResult.data || []).map((c) => [String(c.id), c]))
+    const services = (servicesResult.data || []).map((service) => {
       const category = categoriesById.get(String(service.category_id))
       return {
         ...service,
