@@ -4,6 +4,8 @@ const crypto = require('node:crypto')
 const path = require('node:path')
 const express = require('express')
 const bcrypt = require('bcryptjs')
+const nodemailer = require('nodemailer')
+const multer = require('multer')
 const { rateLimit } = require('express-rate-limit')
 
 const app = express()
@@ -32,6 +34,8 @@ const ROLE_PERMISSIONS = {
     'shipments:write',
     'payments:read',
     'payments:write',
+    'vouchers:read',
+    'vouchers:write',
     'products:read',
     'products:write',
     'services:read',
@@ -43,6 +47,15 @@ const ROLE_PERMISSIONS = {
     'orders:update'
   ],
   customer: ['profile:self', 'orders:self']
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
 }
 
 const getHomeByRole = (role) => ROLE_HOME[role] || '/'
@@ -124,8 +137,193 @@ async function startServer() {
 
   app.use(express.json({ limit: '64kb' }))
 
+  const imageUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
+        return cb(new Error('Chỉ hỗ trợ JPG, PNG hoặc WebP.'))
+      }
+      cb(null, true)
+    }
+  })
+
+  app.post('/api/admin/upload-image', requireStaff, (req, res, next) => {
+    if (!hasPermission(req.admin.role, 'products:write') && !hasPermission(req.admin.role, 'services:write')) {
+      return res.status(403).json({ error: 'Bạn không có quyền tải ảnh.' })
+    }
+    next()
+  }, imageUpload.single('image'), async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'Vui lòng chọn ảnh.' })
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'teavento-images'
+    const extension = req.file.mimetype === 'image/png' ? 'png' : req.file.mimetype === 'image/webp' ? 'webp' : 'jpg'
+    const fileName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${extension}`
+    const { error } = await supabase.storage.from(bucket).upload(fileName, req.file.buffer, {
+      contentType: req.file.mimetype,
+      upsert: false
+    })
+    if (error) return res.status(500).json({ error: `Không thể tải ảnh lên Storage: ${error.message}` })
+    const { data } = supabase.storage.from(bucket).getPublicUrl(fileName)
+    return res.status(201).json({ url: data.publicUrl, path: fileName })
+  })
+
+  const contactRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (_req, res) => res.status(429).json({ error: 'Bạn đã gửi quá nhiều yêu cầu tư vấn. Vui lòng thử lại sau.' })
+  })
+
+  app.post('/api/contact/consultation', contactRateLimit, async (req, res) => {
+    const name = typeof req.body?.contactName === 'string' ? req.body.contactName.trim() : ''
+    const email = typeof req.body?.contactEmail === 'string' ? req.body.contactEmail.trim() : ''
+    const message = typeof req.body?.contactMessage === 'string' ? req.body.contactMessage.trim() : ''
+
+    if (!name || name.length > 150 || !email || email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !message || message.length > 300) {
+      return res.status(400).json({ error: 'Vui lòng kiểm tra họ tên, email và nội dung tư vấn (tối đa 300 ký tự).' })
+    }
+
+    const smtpHost = process.env.SMTP_HOST
+    const smtpUser = process.env.SMTP_USER
+    const smtpPass = process.env.SMTP_PASS
+    if (!smtpHost || !smtpUser || !smtpPass) {
+      return res.status(503).json({ error: 'Chức năng gửi email chưa được cấu hình trên máy chủ.' })
+    }
+
+    const adminEmail = process.env.ADMIN_EMAIL || 'nguyenntk0703@gmail.com'
+    const smtpPort = Number(process.env.SMTP_PORT || 587)
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: process.env.SMTP_SECURE === 'true' || smtpPort === 465,
+      auth: { user: smtpUser, pass: smtpPass }
+    })
+
+    try {
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || smtpUser,
+        to: adminEmail,
+        replyTo: email,
+        subject: `[TEAVENTO] Yêu cầu tư vấn mới từ ${name}`,
+        text: `Họ và tên: ${name}\nEmail khách hàng: ${email}\n\nNội dung tư vấn:\n${message}`,
+        html: `<h2>Yêu cầu tư vấn mới</h2>
+          <p><strong>Họ và tên:</strong> ${escapeHtml(name)}</p>
+          <p><strong>Email khách hàng:</strong> ${escapeHtml(email)}</p>
+          <p><strong>Nội dung tư vấn:</strong></p>
+          <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`
+      })
+
+      const customerText = [
+        'Cảm ơn quý khách đã gửi thông tin đến TEAVENTO.',
+        'Đội ngũ nhân viên của chúng tôi sẽ liên hệ lại trong vòng 3 ngày làm việc.',
+        '',
+        'Nội dung quý khách cần tư vấn:',
+        message
+      ].join('\n')
+      const customerHtml = `<p>Cảm ơn quý khách đã gửi thông tin đến TEAVENTO.</p>
+        <p>Đội ngũ nhân viên của chúng tôi sẽ liên hệ lại trong vòng 3 ngày làm việc.</p>
+        <p><strong>Nội dung quý khách cần tư vấn:</strong></p>
+        <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`
+
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || smtpUser,
+        to: email,
+        subject: 'Teavento xin chân thành cám ơn',
+        text: customerText,
+        html: customerHtml
+      })
+
+      return res.status(200).json({ success: true, message: 'Yêu cầu tư vấn đã được gửi đến admin và email xác nhận đã được gửi đến khách hàng.' })
+    } catch (error) {
+      console.error('Consultation email failed:', error.message)
+      return res.status(500).json({ error: 'Không thể gửi email lúc này. Vui lòng thử lại sau.' })
+    }
+  })
+
+  const adminTableConfig = {
+    categories: { primary: ['id'], identity: ['id'] },
+    services: { primary: ['id'], identity: ['id'] },
+    bookings: { primary: ['id'], identity: ['id'] },
+    reviews: { primary: ['id'], identity: ['id'] },
+    consultations: { primary: ['id'], identity: ['id'] },
+    accounts: { primary: ['id'], identity: ['id'] },
+    profiles: { primary: ['account_id'], identity: [] },
+    vouchers: { primary: ['id'], identity: ['id'] },
+    orders: { primary: ['id'], identity: ['id'] },
+    order_items: { primary: ['id'], identity: ['id'] },
+    quotation: { primary: ['id'], identity: [] },
+    companies: { primary: ['symbol'], identity: [] },
+    shipment: { primary: ['shipment_type'], identity: [] },
+    products: { primary: ['id'], identity: ['id'] },
+    roles: { primary: ['id'], identity: ['id'] },
+    payment_methods: { primary: ['id'], identity: ['id'] },
+    service_packages: { primary: ['id'], identity: ['id'] },
+    service_products: { primary: ['service_id', 'product_id'], identity: [] },
+    addon_services: { primary: ['id'], identity: ['id'] },
+    reference_menus: { primary: ['id'], identity: ['id'] },
+    reference_menu_items: { primary: ['menu_id', 'product_id'], identity: [] }
+  }
+
+  app.get('/api/admin/data/:table', requireStaff, requireAdminOnly, async (req, res) => {
+    const table = req.params.table
+    if (!adminTableConfig[table]) return res.status(404).json({ error: 'Bảng không được hỗ trợ.' })
+    const { data, error } = await supabase.from(table).select('*').limit(1000)
+    if (error) return res.status(500).json({ error: `Không thể tải bảng ${table}: ${error.message}` })
+    return res.json({ table, primaryKey: adminTableConfig[table].primary, rows: data || [] })
+  })
+
+  app.post('/api/admin/data/:table', requireStaff, requireAdminOnly, async (req, res) => {
+    const table = req.params.table
+    const config = adminTableConfig[table]
+    if (!config) return res.status(404).json({ error: 'Bảng không được hỗ trợ.' })
+    const payload = req.body && typeof req.body.row === 'object' ? req.body.row : req.body
+    if (!payload || typeof payload !== 'object') return res.status(400).json({ error: 'Dữ liệu không hợp lệ.' })
+    const insertPayload = { ...payload }
+    for (const key of config.identity) {
+      if (insertPayload[key] === '' || insertPayload[key] == null) delete insertPayload[key]
+    }
+    const { data, error } = await supabase.from(table).insert(insertPayload).select('*').maybeSingle()
+    if (error) return res.status(500).json({ error: `Không thể thêm dòng: ${error.message}` })
+    return res.status(201).json({ row: data })
+  })
+
+  app.patch('/api/admin/data/:table', requireStaff, requireAdminOnly, async (req, res) => {
+    const table = req.params.table
+    const config = adminTableConfig[table]
+    if (!config) return res.status(404).json({ error: 'Bảng không được hỗ trợ.' })
+    const row = req.body?.row
+    const key = req.body?.key
+    if (!row || typeof row !== 'object' || !key || typeof key !== 'object') return res.status(400).json({ error: 'Thiếu dữ liệu hoặc khóa dòng.' })
+    let query = supabase.from(table).update(row).select('*')
+    for (const field of config.primary) {
+      if (key[field] == null) return res.status(400).json({ error: `Thiếu khóa ${field}.` })
+      query = query.eq(field, key[field])
+    }
+    const { data, error } = await query.maybeSingle()
+    if (error) return res.status(500).json({ error: `Không thể cập nhật dòng: ${error.message}` })
+    return res.json({ row: data })
+  })
+
+  app.delete('/api/admin/data/:table', requireStaff, requireAdminOnly, async (req, res) => {
+    const table = req.params.table
+    const config = adminTableConfig[table]
+    if (!config) return res.status(404).json({ error: 'Bảng không được hỗ trợ.' })
+    const key = req.body?.key
+    if (!key || typeof key !== 'object') return res.status(400).json({ error: 'Thiếu khóa dòng.' })
+    let query = supabase.from(table).delete().select('*')
+    for (const field of config.primary) {
+      if (key[field] == null) return res.status(400).json({ error: `Thiếu khóa ${field}.` })
+      query = query.eq(field, key[field])
+    }
+    const { data, error } = await query.maybeSingle()
+    if (error) return res.status(500).json({ error: `Không thể xóa dòng: ${error.message}` })
+    return res.json({ row: data })
+  })
+
   const profileColumns = 'account_id, full_name, phone, address, company_name, updated_at'
-  const serviceColumns = 'id, category_id, name, description, price_per_guest, min_guests, image_url, is_featured'
+  const serviceColumns = 'id, category_id, name, description, price_per_guest, min_guests, image_url, is_featured, tag, unit, lead_time_hours'
 
   function requireCustomer(req, res, next) {
     const user = getSessionAccount(req)
@@ -181,6 +379,47 @@ async function startServer() {
     return Boolean(data)
   }
 
+  async function syncServiceRelations(serviceId, metadata) {
+    const { error: packageDeleteError } = await supabase.from('service_packages').delete().eq('service_id', serviceId)
+    if (packageDeleteError) throw packageDeleteError
+    const { error: productDeleteError } = await supabase.from('service_products').delete().eq('service_id', serviceId)
+    if (productDeleteError) throw productDeleteError
+
+    const packages = Array.isArray(metadata?.packages) ? metadata.packages : []
+    if (packages.length) {
+      const { error } = await supabase.from('service_packages').insert(
+        packages.map((item) => ({
+          service_id: serviceId,
+          package_name: item.name,
+          price: Number(item.price) || 0,
+          included_setup: true,
+          description: item.description || null
+        }))
+      )
+      if (error) throw error
+    }
+
+    const menuNames = [...new Set((Array.isArray(metadata?.sample_menu) ? metadata.sample_menu : []).map((name) => String(name).trim()).filter(Boolean))]
+    if (menuNames.length) {
+      const { data: products, error } = await supabase
+        .from('products')
+        .select('id, name')
+        .in('name', menuNames)
+      if (error) throw error
+      if (products?.length) {
+        const { error: linkError } = await supabase.from('service_products').insert(
+          products.map((product, index) => ({
+            service_id: serviceId,
+            product_id: product.id,
+            display_order: index,
+            note: null
+          }))
+        )
+        if (linkError) throw linkError
+      }
+    }
+  }
+
   function parseCategoryInput(body) {
     if (!body || typeof body !== 'object') return null
     if (typeof body.name !== 'string' || typeof body.slug !== 'string') return null
@@ -211,6 +450,39 @@ async function startServer() {
     const isActive = body.is_active === true || body.is_active === 'true' || body.is_active === 1
     if (!code || code.length > 100 || !name || name.length > 255 || description.length > 2000) return null
     return { code, name, description: description || null, is_active: isActive }
+  }
+
+  function parseVoucherInput(body) {
+    if (!body || typeof body !== 'object') return null
+    const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : ''
+    const description = typeof body.description === 'string' ? body.description.trim() : ''
+    const type = typeof body.type === 'string' ? body.type.trim() : ''
+    const value = Number(body.value)
+    const minOrder = Number(body.min_order ?? 0)
+    const maxDiscount = body.max_discount === null || body.max_discount === '' ? null : Number(body.max_discount)
+    const expiryDate = typeof body.expiry_date === 'string' ? body.expiry_date.trim() : ''
+    const usageLimit = Number(body.usage_limit)
+    const isActive = body.is_active === true || body.is_active === 'true' || body.is_active === 1
+
+    if (!code || code.length > 100 || description.length > 1000) return null
+    if (!['percent', 'fixed'].includes(type) || !Number.isFinite(value) || value <= 0) return null
+    if (type === 'percent' && value > 100) return null
+    if (!Number.isFinite(minOrder) || minOrder < 0) return null
+    if (maxDiscount !== null && (!Number.isFinite(maxDiscount) || maxDiscount < 0)) return null
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) return null
+    if (!Number.isInteger(usageLimit) || usageLimit < 0) return null
+
+    return {
+      code,
+      description: description || null,
+      type,
+      value,
+      min_order: minOrder,
+      max_discount: maxDiscount,
+      expiry_date: expiryDate,
+      usage_limit: usageLimit,
+      is_active: isActive
+    }
   }
 
   function parseProductInput(body) {
@@ -280,12 +552,17 @@ async function startServer() {
     const minGuests = Number(body.min_guests)
     const isFeatured = body.is_featured === true || body.is_featured === 'true' || body.is_featured === 1
     const metadata = parseServiceMetadata(body.metadata)
+    const leadTimeMatch = String(metadata.lead_time || '').match(/\d+/)
+    const leadTimeHours = leadTimeMatch ? Number(leadTimeMatch[0]) : 24
+    const tag = metadata.badge || null
+    const unit = typeof body.unit === 'string' && body.unit.trim() ? body.unit.trim() : 'khách'
 
     if (!name || name.length > 150) return null
     if (description.length > 1500 || imageUrl.length > 500) return null
     if (hasCategory && !categoryId) return null
     if (!Number.isFinite(pricePerGuest) || pricePerGuest < 0) return null
     if (!Number.isInteger(minGuests) || minGuests < 1) return null
+    if (!Number.isInteger(leadTimeHours) || leadTimeHours < 0) return null
 
     return {
       category_id: categoryId,
@@ -295,6 +572,9 @@ async function startServer() {
       price_per_guest: pricePerGuest,
       min_guests: minGuests,
       is_featured: isFeatured,
+      tag,
+      unit,
+      lead_time_hours: leadTimeHours,
       metadata
     }
   }
@@ -722,6 +1002,69 @@ async function startServer() {
     return res.json({ success: true })
   })
 
+  app.get('/api/admin/vouchers', requireStaff, requirePermission('vouchers:read'), async (_req, res) => {
+    const { data: vouchers, error } = await supabase
+      .from('vouchers')
+      .select('id, code, description, type, value, min_order, max_discount, expiry_date, usage_limit, used_count, is_active, created_at')
+      .order('created_at', { ascending: false })
+
+    if (error) return res.status(500).json({ error: 'Không thể tải danh sách voucher.' })
+    return res.json({ vouchers: vouchers || [] })
+  })
+
+  app.post('/api/admin/vouchers', requireStaff, requirePermission('vouchers:write'), async (req, res) => {
+    const payload = parseVoucherInput(req.body)
+    if (!payload) return res.status(400).json({ error: 'Dữ liệu voucher không hợp lệ.' })
+
+    const { data: voucher, error } = await supabase
+      .from('vouchers')
+      .insert({ ...payload, used_count: 0 })
+      .select('id, code, description, type, value, min_order, max_discount, expiry_date, usage_limit, used_count, is_active, created_at')
+      .single()
+
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Mã voucher đã tồn tại.' })
+      return res.status(500).json({ error: 'Không thể thêm voucher.' })
+    }
+    return res.status(201).json({ voucher })
+  })
+
+  app.patch('/api/admin/vouchers/:id', requireStaff, requirePermission('vouchers:write'), async (req, res) => {
+    const voucherId = parseRecordId(req.params.id)
+    const payload = parseVoucherInput(req.body)
+    if (!voucherId || !payload) return res.status(400).json({ error: 'Mã hoặc dữ liệu voucher không hợp lệ.' })
+
+    const { data: voucher, error } = await supabase
+      .from('vouchers')
+      .update(payload)
+      .eq('id', voucherId)
+      .select('id, code, description, type, value, min_order, max_discount, expiry_date, usage_limit, used_count, is_active, created_at')
+      .maybeSingle()
+
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Mã voucher đã tồn tại.' })
+      return res.status(500).json({ error: 'Không thể cập nhật voucher.' })
+    }
+    if (!voucher) return res.status(404).json({ error: 'Không tìm thấy voucher.' })
+    return res.json({ voucher })
+  })
+
+  app.delete('/api/admin/vouchers/:id', requireStaff, requirePermission('vouchers:write'), async (req, res) => {
+    const voucherId = parseRecordId(req.params.id)
+    if (!voucherId) return res.status(400).json({ error: 'Mã voucher không hợp lệ.' })
+
+    const { data: voucher, error } = await supabase
+      .from('vouchers')
+      .delete()
+      .eq('id', voucherId)
+      .select('id')
+      .maybeSingle()
+
+    if (error) return res.status(500).json({ error: 'Không thể xóa voucher.' })
+    if (!voucher) return res.status(404).json({ error: 'Không tìm thấy voucher.' })
+    return res.json({ success: true })
+  })
+
   app.get('/api/admin/products', requireStaff, requirePermission('products:read'), async (_req, res) => {
     const { data: products, error } = await supabase
       .from('products')
@@ -788,6 +1131,7 @@ async function startServer() {
   app.post('/api/admin/services', requireStaff, requirePermission('services:write'), async (req, res) => {
     const payload = parseServiceInput(req.body)
     if (!payload) return res.status(400).json({ error: 'Dữ liệu gói dịch vụ không hợp lệ.' })
+    const { metadata, ...servicePayload } = payload
 
     try {
       if (!(await assertCategoryExists(payload.category_id))) {
@@ -799,11 +1143,16 @@ async function startServer() {
 
     const { data: service, error } = await supabase
       .from('services')
-      .insert(payload)
+      .insert(servicePayload)
       .select(serviceColumns)
       .single()
 
     if (error) return res.status(500).json({ error: 'Không thể tạo gói dịch vụ.' })
+    try {
+      await syncServiceRelations(service.id, metadata)
+    } catch (relationError) {
+      return res.status(500).json({ error: `Đã tạo dịch vụ nhưng không thể lưu gói/món: ${relationError.message}` })
+    }
     return res.status(201).json({ service })
   })
 
@@ -811,6 +1160,7 @@ async function startServer() {
     const serviceId = parseRecordId(req.params.id)
     const payload = parseServiceInput(req.body)
     if (!serviceId || !payload) return res.status(400).json({ error: 'Mã hoặc dữ liệu gói dịch vụ không hợp lệ.' })
+    const { metadata, ...servicePayload } = payload
 
     try {
       if (!(await assertCategoryExists(payload.category_id))) {
@@ -822,13 +1172,18 @@ async function startServer() {
 
     const { data: service, error } = await supabase
       .from('services')
-      .update(payload)
+      .update(servicePayload)
       .eq('id', serviceId)
       .select(serviceColumns)
       .maybeSingle()
 
     if (error) return res.status(500).json({ error: 'Không thể cập nhật gói dịch vụ.' })
     if (!service) return res.status(404).json({ error: 'Không tìm thấy gói dịch vụ.' })
+    try {
+      await syncServiceRelations(serviceId, metadata)
+    } catch (relationError) {
+      return res.status(500).json({ error: `Đã cập nhật dịch vụ nhưng không thể lưu gói/món: ${relationError.message}` })
+    }
     return res.json({ service })
   })
 
@@ -1010,17 +1365,23 @@ async function startServer() {
   })
 
   app.get('/api/services', async (_req, res) => {
-    const [servicesResult, categoriesResult] = await Promise.all([
+    const [servicesResult, categoriesResult, packagesResult, linksResult, productsResult] = await Promise.all([
       supabase.from('services').select(serviceColumns).order('id'),
-      supabase.from('categories').select('id, name, slug')
+      supabase.from('categories').select('id, name, slug'),
+      supabase.from('service_packages').select('id, service_id, package_name, price, included_setup, description').order('id'),
+      supabase.from('service_products').select('service_id, product_id, display_order, note').order('display_order'),
+      supabase.from('products').select('id, name').order('name')
     ])
 
-    if (servicesResult.error || categoriesResult.error) {
+    if (servicesResult.error || categoriesResult.error || packagesResult.error || linksResult.error || productsResult.error) {
       console.error('GET /api/services error:', {
         servicesError: servicesResult.error,
-        categoriesError: categoriesResult.error
+        categoriesError: categoriesResult.error,
+        packagesError: packagesResult.error,
+        linksError: linksResult.error,
+        productsError: productsResult.error
       })
-      const detail = [servicesResult.error?.message, categoriesResult.error?.message]
+      const detail = [servicesResult.error?.message, categoriesResult.error?.message, packagesResult.error?.message, linksResult.error?.message, productsResult.error?.message]
         .filter(Boolean)
         .join(' | ')
         .slice(0, 300)
@@ -1030,16 +1391,106 @@ async function startServer() {
     }
 
     const categoriesById = new Map((categoriesResult.data || []).map((c) => [String(c.id), c]))
+    const productsById = new Map((productsResult.data || []).map((product) => [String(product.id), product]))
+    const packagesByServiceId = new Map()
+    for (const pkg of packagesResult.data || []) {
+      const key = String(pkg.service_id)
+      const items = packagesByServiceId.get(key) || []
+      items.push({
+        name: pkg.package_name,
+        price: Number(pkg.price) || 0,
+        unit: '/khách',
+        description: pkg.description || '',
+        is_recommended: false
+      })
+      packagesByServiceId.set(key, items)
+    }
+    const menuByServiceId = new Map()
+    for (const link of linksResult.data || []) {
+      const key = String(link.service_id)
+      const items = menuByServiceId.get(key) || []
+      const product = productsById.get(String(link.product_id))
+      if (product?.name) items.push(product.name)
+      menuByServiceId.set(key, items)
+    }
     const services = (servicesResult.data || []).map((service) => {
       const category = categoriesById.get(String(service.category_id))
+      const metadata = parseServiceMetadata(service.metadata)
       return {
         ...service,
-        metadata: parseServiceMetadata(service.metadata),
+        metadata: {
+          ...metadata,
+          badge: service.tag || metadata.badge,
+          lead_time: service.lead_time_hours ? `${service.lead_time_hours} giờ` : metadata.lead_time,
+          packages: packagesByServiceId.get(String(service.id)) || metadata.packages,
+          sample_menu: menuByServiceId.get(String(service.id)) || []
+        },
         category_name: category?.name || 'Chưa phân loại',
         category_slug: category?.slug || null
       }
     })
     return res.json({ services })
+  })
+
+  app.get('/api/categories', async (_req, res) => {
+    const { data: categories, error } = await supabase
+      .from('categories')
+      .select('id, name, slug, description, created_at')
+      .order('id')
+
+    if (error) {
+      console.error('GET /api/categories error:', error)
+      return res.status(500).json({ error: 'Không thể tải danh mục.' })
+    }
+    return res.json({ categories: categories || [] })
+  })
+
+  app.get('/api/products', async (_req, res) => {
+    const { data: products, error } = await supabase
+      .from('products')
+      .select('id, product_code, name, description, price, stock_quantity, category, image_url, is_active')
+      .eq('is_active', true)
+      .order('id')
+
+    if (error) {
+      console.error('GET /api/products error:', error)
+      return res.status(500).json({ error: 'Không thể tải danh sách sản phẩm.' })
+    }
+    return res.json({ products: products || [] })
+  })
+
+  app.get('/api/catalog', async (_req, res) => {
+    const [categoriesResult, servicesResult, productsResult, serviceProductsResult] = await Promise.all([
+      supabase.from('categories').select('id, name, slug, description').order('id'),
+      supabase.from('services').select('id, category_id, name, description, price_per_guest, min_guests, image_url, is_featured, tag, unit, lead_time_hours').order('id'),
+      supabase.from('products').select('id, product_code, name, description, price, stock_quantity, category, image_url, is_active').eq('is_active', true).order('id'),
+      supabase.from('service_products').select('service_id, product_id, display_order, note').order('display_order')
+    ])
+
+    const firstError = [categoriesResult.error, servicesResult.error, productsResult.error, serviceProductsResult.error].find(Boolean)
+    if (firstError) {
+      console.error('GET /api/catalog error:', firstError)
+      return res.status(500).json({ error: 'Không thể tải dữ liệu danh mục.' })
+    }
+
+    const serviceIdsByProductId = new Map()
+    for (const link of serviceProductsResult.data || []) {
+      const key = String(link.product_id)
+      const ids = serviceIdsByProductId.get(key) || []
+      ids.push(link.service_id)
+      serviceIdsByProductId.set(key, ids)
+    }
+
+    const products = (productsResult.data || []).map((product) => ({
+      ...product,
+      serviceIds: serviceIdsByProductId.get(String(product.id)) || []
+    }))
+
+    return res.json({
+      categories: categoriesResult.data || [],
+      services: servicesResult.data || [],
+      products
+    })
   })
 
   app.get('/api/vouchers', async (_req, res) => {

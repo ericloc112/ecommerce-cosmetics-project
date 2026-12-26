@@ -7,7 +7,7 @@
 // 01. SERVICE DATABASE
 // ==========================================
 
-const services = [
+const fallbackServices = [
     {
         
                 id: "tea-break",
@@ -177,6 +177,8 @@ const services = [
         ]
     }
 ];
+
+let services = [];
 
 // ==========================================
 // 02. DOM ELEMENTS
@@ -385,7 +387,7 @@ function filterServices() {
         const matchesSearch = searchableText.includes(keyword);
 
         const matchesCategory =
-            category === "all" || service.id === category;
+            category === "all" || service.categorySlug === category || service.id === category;
 
         const price = service.packages[0].price;
 
@@ -502,12 +504,19 @@ function openServiceDetail(id) {
 </h3>
 
 <ul class="tet-menu-list">
-    ${service.menu.map(item => `
-        <li>
-            <i class="fa-solid fa-circle-check"></i>
-            <span>${item}</span>
-        </li>
-    `).join("")}
+    ${service.menu.map(item => {
+        const product = (window.teaventoHomepageData?.products || [])
+            .find((candidate) => candidate.name === item);
+        const detailUrl = product
+            ? `pages/service-detail/index.html?type=product&id=${encodeURIComponent(product.id)}`
+            : `pages/service-detail/index.html?type=service&id=${encodeURIComponent(service.id)}&menu=${encodeURIComponent(item)}`;
+        return `
+            <li>
+                <i class="fa-solid fa-circle-check"></i>
+                <a href="${detailUrl}" style="color:inherit;text-decoration:underline;text-decoration-style:dotted;">${escapeHTML(item)}</a>
+            </li>
+        `;
+    }).join("")}
 </ul>
 
 <h3 class="tet-detail-heading">
@@ -1360,31 +1369,52 @@ $("bookingHistory").addEventListener("click", event => {
 // 13. CONTACT FORM
 // ==========================================
 
-$("contactForm").addEventListener("submit", event => {
-
+$("contactForm").addEventListener("submit", async event => {
     event.preventDefault();
 
     const name = $("contactName").value.trim();
-
+    const email = $("contactEmail").value.trim();
     const message = $("contactMessage").value.trim();
 
-    if (!name || !message) {
-
-        showToast(
-            "Vui lòng nhập đầy đủ nội dung.",
-            "error"
-        );
-
+    if (!name || !email || !message) {
+        showToast("Vui lòng nhập đầy đủ nội dung.", "error");
         return;
     }
 
-    $("contactStatus").textContent =
-        "Đã ghi nhận thao tác gửi yêu cầu mô phỏng. "
-        + "Không có email thực tế được gửi đi.";
+    if (message.length > 300) {
+        showToast("Nội dung tư vấn không được vượt quá 300 ký tự.", "error");
+        return;
+    }
 
-    showToast("Hoàn thành yêu cầu tư vấn mô phỏng!");
+    const submitButton = event.submitter;
+    submitButton.disabled = true;
+    $("contactStatus").textContent = "Đang gửi yêu cầu...";
 
-    event.target.reset();
+    try {
+        const response = await fetch("/api/contact/consultation", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                contactName: name,
+                contactEmail: email,
+                contactMessage: message
+            })
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Không thể gửi yêu cầu tư vấn.");
+        }
+
+        $("contactStatus").textContent = result.message || "Yêu cầu tư vấn đã được gửi thành công.";
+        showToast(result.message || "Đã gửi yêu cầu tư vấn đến TEAVENTO!");
+        event.target.reset();
+    } catch (error) {
+        $("contactStatus").textContent = error.message;
+        showToast(error.message, "error");
+    } finally {
+        submitButton.disabled = false;
+    }
 });
 
 // ==========================================
@@ -1537,7 +1567,82 @@ backToTop.addEventListener("click", () => {
 // 18. INITIALIZE WEBSITE
 // ==========================================
 
-function initializeWebsite() {
+async function loadHomepageDatabase() {
+    try {
+        const catalogResponse = await fetch("/api/catalog", { credentials: "include" });
+        if (!catalogResponse.ok) {
+            throw new Error("Không thể tải dữ liệu trang chủ.");
+        }
+        const catalogPayload = await catalogResponse.json();
+        const categories = Array.isArray(catalogPayload.categories) ? catalogPayload.categories : [];
+        const databaseServices = Array.isArray(catalogPayload.services) ? catalogPayload.services : [];
+        const products = Array.isArray(catalogPayload.products) ? catalogPayload.products : [];
+
+        if (!databaseServices.length) {
+            throw new Error("Chưa có dữ liệu dịch vụ.");
+        }
+
+        services = databaseServices.map(service => {
+            const linkedProducts = products.filter((product) =>
+                (product.serviceIds || []).some((id) => String(id) === String(service.id))
+            );
+            return {
+                id: String(service.id),
+                categoryId: service.category_id,
+                categorySlug: categories.find((category) => String(category.id) === String(service.category_id))?.slug || "",
+                name: service.name,
+                image: service.image_url || "images/hero.jpg",
+                description: service.description || "",
+                minimum: Number(service.min_guests || 1),
+                leadTime: service.lead_time_hours ? `${service.lead_time_hours} giờ` : "48 giờ",
+                unit: service.unit || "khách",
+                menu: linkedProducts.map((product) => product.name),
+                packages: [{ name: "Tiêu chuẩn", price: Number(service.price_per_guest || 0) }]
+            };
+        });
+
+        window.teaventoHomepageData = { categories, services: databaseServices, products };
+        renderCategoryControls(categories);
+        return true;
+    } catch (error) {
+        services = fallbackServices;
+        console.warn(error.message);
+        return false;
+    }
+}
+
+function renderCategoryControls(categories) {
+    const tabs = $("categoryTabs");
+    const filter = $("categoryFilter");
+    if (!tabs || !filter) return;
+
+    tabs.replaceChildren();
+    filter.replaceChildren();
+
+    const allTab = document.createElement("button");
+    allTab.type = "button";
+    allTab.className = "category-tab active";
+    allTab.dataset.category = "all";
+    allTab.textContent = "Tất cả";
+    tabs.appendChild(allTab);
+
+    const allOption = new Option("Tất cả danh mục", "all");
+    filter.appendChild(allOption);
+
+    categories.forEach(category => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "category-tab";
+        tab.dataset.category = category.slug;
+        tab.textContent = category.name;
+        tabs.appendChild(tab);
+        filter.appendChild(new Option(category.name, category.slug));
+    });
+}
+
+async function initializeWebsite() {
+
+    await loadHomepageDatabase();
 
     renderServices();
 
@@ -2029,20 +2134,15 @@ document.addEventListener("DOMContentLoaded", function () {
    TET 2027 - CATEGORY FILTER
 ================================ */
 
-document.querySelectorAll(".category-tab").forEach(tab => {
+const categoryTabs = $("categoryTabs");
+categoryTabs?.addEventListener("click", event => {
+    const tab = event.target.closest(".category-tab");
+    if (!tab) return;
 
-    tab.addEventListener("click", function () {
-
-        document.querySelectorAll(".category-tab").forEach(item => {
-            item.classList.remove("active");
-        });
-
-        this.classList.add("active");
-
-        categoryFilter.value = this.dataset.category;
-
-        filterServices();
-
+    categoryTabs.querySelectorAll(".category-tab").forEach(item => {
+        item.classList.remove("active");
     });
-
+    tab.classList.add("active");
+    categoryFilter.value = tab.dataset.category;
+    filterServices();
 });

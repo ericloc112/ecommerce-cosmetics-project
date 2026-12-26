@@ -220,7 +220,10 @@
       <button type="button" class="tv-nav-btn" data-panel="admin-categories"><i class="fa-solid fa-tags"></i> Danh mục các dịch vụ</button>
       <button type="button" class="tv-nav-btn" data-panel="admin-shipments"><i class="fa-solid fa-truck"></i> Vận chuyển</button>
       <button type="button" class="tv-nav-btn" data-panel="admin-payment-methods"><i class="fa-solid fa-money-check-dollar"></i> Thanh toán</button>
+      <button type="button" class="tv-nav-btn" data-panel="admin-vouchers"><i class="fa-solid fa-ticket"></i> Voucher</button>
       <button type="button" class="tv-nav-btn" data-panel="admin-products"><i class="fa-solid fa-box"></i> Sản phẩm</button>
+      <button type="button" class="tv-nav-btn" data-panel="admin-services"><i class="fa-solid fa-utensils"></i> Gói tiệc / Dịch vụ</button>
+      <button type="button" class="tv-nav-btn" data-panel="admin-data"><i class="fa-solid fa-database"></i> Tất cả dữ liệu</button>
       <button type="button" class="tv-nav-btn" id="nav-admin-users" data-panel="admin-users"><i class="fa-solid fa-user-shield"></i> Phân quyền & User</button>
 
       <div class="tv-sidebar-foot">
@@ -365,6 +368,7 @@
             <label>Giá <input id="product-price" type="number" min="0" step="0.01" value="0" required></label>
             <label>Tồn kho <input id="product-stock" type="number" min="0" step="1" value="0" required></label>
             <label>Danh mục <input id="product-category" maxlength="150"></label>
+            <label>Upload hình ảnh <input id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
             <label>URL hình ảnh <input id="product-image" maxlength="1000" type="url"></label>
             <label>Mô tả <textarea id="product-description" maxlength="5000"></textarea></label>
             <label>Trạng thái
@@ -387,6 +391,39 @@
           </div>
         </section>
 
+        <section class="admin-panel" id="admin-vouchers">
+          <div class="panel-head"><h3>Quản lý voucher</h3></div>
+          <form id="form-add-voucher" class="inline-form">
+            <label for="new-voucher-code">Mã voucher <input id="new-voucher-code" maxlength="100" required></label>
+            <label for="new-voucher-description">Mô tả <textarea id="new-voucher-description" maxlength="1000"></textarea></label>
+            <label for="new-voucher-type">Loại giảm
+              <select id="new-voucher-type" required>
+                <option value="percent">Phần trăm (%)</option>
+                <option value="fixed">Số tiền cố định</option>
+              </select>
+            </label>
+            <label for="new-voucher-value">Giá trị <input id="new-voucher-value" type="number" min="0.01" step="0.01" required></label>
+            <label for="new-voucher-min-order">Đơn tối thiểu <input id="new-voucher-min-order" type="number" min="0" step="0.01" value="0"></label>
+            <label for="new-voucher-max-discount">Giảm tối đa <input id="new-voucher-max-discount" type="number" min="0" step="0.01" value="0"></label>
+            <label for="new-voucher-expiry">Ngày hết hạn <input id="new-voucher-expiry" type="date" required></label>
+            <label for="new-voucher-limit">Giới hạn lượt <input id="new-voucher-limit" type="number" min="0" step="1" value="0" required></label>
+            <label for="new-voucher-active">Trạng thái
+              <select id="new-voucher-active">
+                <option value="true">Đang hoạt động</option>
+                <option value="false">Ngừng hoạt động</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Thêm voucher</button>
+          </form>
+          <p id="vouchers-status" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Mã</th><th>Mô tả</th><th>Loại</th><th>Giá trị</th><th>Đơn tối thiểu</th><th>Giảm tối đa</th><th>Hết hạn</th><th>Giới hạn</th><th>Đã dùng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody id="admin-vouchers-body"></tbody>
+            </table>
+          </div>
+        </section>
+
         <section class="admin-panel" id="admin-users">
           <div class="panel-head">
             <h3>Phân quyền & quản lý tài khoản nội bộ</h3>
@@ -399,6 +436,55 @@
               <tbody id="admin-users-body"></tbody>
             </table>
           </div>
+        </section>
+
+        <section class="admin-panel" id="admin-services">
+          <div class="panel-head">
+            <h3>Quản lý gói tiệc / dịch vụ</h3>
+            <button type="button" class="btn btn-primary" id="btn-open-service-drawer">+ Thêm gói / dịch vụ</button>
+          </div>
+          <p id="services-status" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Tên</th><th>Danh mục</th><th>Badge</th><th>Tối thiểu / Đặt trước</th><th>Giá</th><th>Gói & món</th><th>Thao tác</th></tr></thead>
+              <tbody id="admin-services-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="admin-data">
+          <div class="panel-head">
+            <h3>Quản lý tất cả dữ liệu</h3>
+            <select id="admin-data-table" style="padding:8px 10px;border-radius:8px;">
+              <option value="categories">categories</option>
+              <option value="services">services</option>
+              <option value="bookings">bookings</option>
+              <option value="reviews">reviews</option>
+              <option value="consultations">consultations</option>
+              <option value="accounts">accounts</option>
+              <option value="profiles">profiles</option>
+              <option value="vouchers">vouchers</option>
+              <option value="orders">orders</option>
+              <option value="order_items">order_items</option>
+              <option value="quotation">quotation</option>
+              <option value="companies">companies</option>
+              <option value="shipment">shipment</option>
+              <option value="products">products</option>
+              <option value="roles">roles</option>
+              <option value="payment_methods">payment_methods</option>
+              <option value="service_packages">service_packages</option>
+              <option value="service_products">service_products</option>
+              <option value="addon_services">addon_services</option>
+              <option value="reference_menus">reference_menus</option>
+              <option value="reference_menu_items">reference_menu_items</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;margin:12px 0;">
+            <button type="button" class="btn btn-primary" id="admin-data-add">+ Thêm dòng</button>
+            <button type="button" class="btn btn-outline" id="admin-data-reload">Tải lại</button>
+          </div>
+          <p id="admin-data-status" role="status"></p>
+          <div class="table-wrap" id="admin-data-table-wrap"></div>
         </section>
       </main>
     </div>
@@ -526,5 +612,6 @@
     });
   </script>
   <script src="js/admin.js" defer></script>
+  <script src="js/admin-data.js" defer></script>
 </body>
 </html>

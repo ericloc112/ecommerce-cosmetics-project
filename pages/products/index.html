@@ -39,15 +39,14 @@
                     <h2>Danh mục sản phẩm</h2>
                     <p>Mỗi nhóm được đặt trong thư mục riêng để dễ sao lưu, quản lý dữ liệu và kết nối API sau này.</p>
                 </div>
-                <div class="service-grid">
-                    <article class="service-card"><div class="service-image"><img src="images/tet-tea-break.jpg" alt="Các gói tiệc TEAVENTO"></div><div class="service-card-content"><h3>Gói tiệc</h3><p>Tea Break, tiệc trà và các gói catering cho sự kiện.</p><a href="pages/products/party-packages/index.html" class="btn btn-primary">Xem gói tiệc</a></div></article>
-                    <article class="service-card"><div class="service-image"><img src="images/tet-finger-food.jpg" alt="Món lẻ và Finger Food"></div><div class="service-card-content"><h3>Món lẻ &amp; Finger Food</h3><p>Bánh, món mặn nhẹ, trái cây và thức uống dùng kèm.</p><a href="pages/products/add-on-items/index.html" class="btn btn-primary">Xem món lẻ</a></div></article>
-                    <article class="service-card"><div class="service-image"><img src="images/table-service.jpg" alt="Dịch vụ trang trí và setup"></div><div class="service-card-content"><h3>Trang trí &amp; setup</h3><p>Các hạng mục chuẩn bị và sắp xếp không gian tiệc.</p><a href="pages/products/setup-services/index.html" class="btn btn-primary">Xem dịch vụ setup</a></div></article>
-                </div>
+                <p id="catalog-status" role="status" aria-live="polite">Đang tải danh mục...</p>
+                <div id="catalog-categories" class="category-tabs" style="margin-bottom:20px;"></div>
+                <div id="catalog-grid" class="service-grid"></div>
             </div>
         </section>
     </main>
     <footer class="footer"><div class="container footer-bottom"><p>© 2027 TEAVENTO. All rights reserved.</p><a href="index.html">Về trang chủ</a></div></footer>
     <script src="js/navigation.js" defer></script>
+    <script src="js/catalog-db.js" defer></script>
 </body>
 </html>

@@ -23,6 +23,7 @@ const adminState = {
   categories: [],
   shipments: [],
   paymentMethods: [],
+  vouchers: [],
   products: [],
   services: [],
   users: [],
@@ -220,8 +221,8 @@ async function loadSessionBadge() {
 
 function applyRoleMenuVisibility(role) {
   const allowedPanels = {
-    admin: ["admin-customers", "admin-orders", "admin-categories", "admin-shipments", "admin-payment-methods", "admin-products", "admin-users"],
-    manager: ["admin-customers", "admin-orders", "admin-categories", "admin-shipments", "admin-payment-methods", "admin-products"],
+    admin: ["admin-customers", "admin-orders", "admin-categories", "admin-shipments", "admin-payment-methods", "admin-vouchers", "admin-products", "admin-services", "admin-data", "admin-users"],
+    manager: ["admin-customers", "admin-orders", "admin-categories", "admin-shipments", "admin-payment-methods", "admin-vouchers", "admin-products", "admin-services"],
     staff: ["admin-orders", "admin-customers"]
   };
   const visible = allowedPanels[role] || [];
@@ -653,6 +654,117 @@ async function loadPaymentMethods() {
   }
 }
 
+function renderVouchersTable() {
+  const tbody = document.getElementById("admin-vouchers-body");
+  if (!tbody) return;
+  tbody.replaceChildren();
+  if (!adminState.vouchers.length) {
+    renderEmptyRow(tbody, 11, "Chưa có voucher.");
+    return;
+  }
+
+  for (const voucher of adminState.vouchers) {
+    const code = createInput(voucher.code || "", 100);
+    code.disabled = true;
+    const description = createTextarea(voucher.description || "", 1000);
+    const type = document.createElement("select");
+    [["percent", "Phần trăm (%)"], ["fixed", "Số tiền cố định"]].forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      option.selected = voucher.type === value;
+      type.appendChild(option);
+    });
+    const value = createInput(voucher.value ?? 0, 20);
+    value.type = "number";
+    value.min = "0.01";
+    value.step = "0.01";
+    const minOrder = createInput(voucher.min_order ?? 0, 20);
+    minOrder.type = "number";
+    minOrder.min = "0";
+    minOrder.step = "0.01";
+    const maxDiscount = createInput(voucher.max_discount ?? 0, 20);
+    maxDiscount.type = "number";
+    maxDiscount.min = "0";
+    maxDiscount.step = "0.01";
+    const expiry = createInput(voucher.expiry_date || "", 12);
+    expiry.type = "date";
+    const limit = createInput(voucher.usage_limit ?? 0, 10);
+    limit.type = "number";
+    limit.min = "0";
+    limit.step = "1";
+    const used = createInput(voucher.used_count ?? 0, 10);
+    used.disabled = true;
+    const active = document.createElement("select");
+    [["true", "Đang hoạt động"], ["false", "Ngừng hoạt động"]].forEach(([optionValue, label]) => {
+      const option = document.createElement("option");
+      option.value = optionValue;
+      option.textContent = label;
+      option.selected = String(Boolean(voucher.is_active)) === optionValue;
+      active.appendChild(option);
+    });
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.className = "btn btn-outline";
+    saveButton.textContent = "Lưu";
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "btn btn-outline";
+    deleteButton.textContent = "Xóa";
+    const statusEl = createRowStatus();
+
+    saveButton.addEventListener("click", () =>
+      runRowAction(saveButton, statusEl, "Đang lưu...", "Đã lưu voucher.", async () => {
+        await adminRequest(`/api/admin/vouchers/${encodeURIComponent(voucher.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            code: voucher.code,
+            description: description.value.trim(),
+            type: type.value,
+            value: Number(value.value),
+            min_order: Number(minOrder.value || 0),
+            max_discount: Number(maxDiscount.value || 0),
+            expiry_date: expiry.value,
+            usage_limit: Number(limit.value),
+            is_active: active.value === "true"
+          })
+        });
+        await loadVouchers();
+      })
+    );
+    deleteButton.addEventListener("click", async () => {
+      if (!window.confirm(`Xóa voucher "${voucher.code}"?`)) return;
+      await runRowAction(deleteButton, statusEl, "Đang xóa...", "Đã xóa voucher.", async () => {
+        await adminRequest(`/api/admin/vouchers/${encodeURIComponent(voucher.id)}`, { method: "DELETE" });
+        await loadVouchers();
+      });
+    });
+
+    const row = document.createElement("tr");
+    const cells = [code, description, type, value, minOrder, maxDiscount, expiry, limit, used, active]
+      .map((control) => {
+        const td = document.createElement("td");
+        td.appendChild(control);
+        return td;
+      });
+    row.append(...cells, createActionCell([saveButton, deleteButton], statusEl));
+    tbody.appendChild(row);
+  }
+}
+
+async function loadVouchers() {
+  setStatus("vouchers-status", "Đang tải voucher...");
+  try {
+    const { vouchers } = await adminRequest("/api/admin/vouchers");
+    adminState.vouchers = Array.isArray(vouchers) ? vouchers : [];
+    renderVouchersTable();
+    setStatus("vouchers-status", "");
+  } catch (error) {
+    setStatus("vouchers-status", error.message, true);
+  }
+}
+
 function openServiceDetailModal(service) {
   const backdrop = document.getElementById("tv-detail-backdrop");
   if (!backdrop || !service) return;
@@ -747,8 +859,22 @@ function updateDrawerPriceHint() {
 function appendMenuRow(container, value = "") {
   const row = document.createElement("div");
   row.style.cssText = "display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;";
+  const options = adminState.products
+    .map((product) => {
+      const name = product.name || product.product_code || "";
+      const selected = name === value ? " selected" : "";
+      return `<option value="${escapeAttr(name)}"${selected}>${escapeAttr(name)}</option>`;
+    })
+    .join("");
+  const currentCustom = value && !adminState.products.some((product) => (product.name || product.product_code || "") === value)
+    ? `<option value="${escapeAttr(value)}" selected>${escapeAttr(value)}</option>`
+    : "";
   row.innerHTML = `
-    <input class="svc-menu-input" value="${escapeAttr(value)}" placeholder="VD: Bánh tart trái cây">
+    <select class="svc-menu-input">
+      <option value="">-- Chọn món từ sản phẩm --</option>
+      ${currentCustom}
+      ${options}
+    </select>
     <button type="button" class="btn btn-outline tv-icon-btn" data-dir="up" title="Lên">↑</button>
     <button type="button" class="btn btn-outline tv-icon-btn" data-dir="down" title="Xuống">↓</button>
     <button type="button" class="btn btn-outline tv-icon-btn" data-del title="Xóa">✕</button>
@@ -882,19 +1008,20 @@ function openServiceDrawer(service = null) {
       fileInput.value = "";
       return;
     }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      showToast("Dung lượng ảnh tối đa 2MB.", true);
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Dung lượng ảnh tối đa 5MB.", true);
       fileInput.value = "";
       return;
     }
     try {
-      const compressed = await compressImageForDrawer(file);
-      preview.src = compressed;
-      if (compressed.length <= 500) {
-        urlInput.value = compressed;
-      } else {
-        showToast("Đã xem trước ảnh. Hãy nhập URL/path ảnh (vd: images/hero.jpg) để lưu DB.", true);
-      }
+      const formData = new FormData();
+      formData.append("image", file);
+      const response = await fetch("/api/admin/upload-image", { method: "POST", body: formData, credentials: "include" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Không thể tải ảnh.");
+      urlInput.value = result.url;
+      preview.src = result.url;
+      showToast("Đã tải ảnh lên.");
     } catch (err) {
       showToast(err.message, true);
     }
@@ -1340,13 +1467,61 @@ async function reloadAll() {
   if (adminState.currentRole === "admin" || adminState.currentRole === "manager") tasks.push(loadCustomers());
   if (adminState.currentRole === "staff") tasks.push(loadCustomers());
   if (adminState.currentRole === "admin" || adminState.currentRole === "manager") {
-    tasks.push(loadServices(), loadCategories(), loadShipments(), loadPaymentMethods(), loadProducts());
+    tasks.push(loadServices(), loadCategories(), loadShipments(), loadPaymentMethods(), loadVouchers(), loadProducts());
   }
   if (adminState.currentRole === "admin") tasks.push(loadUsers());
   return Promise.all(tasks);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("product-image-file")?.addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("image", file);
+    setStatus("products-status", "Đang tải ảnh lên...");
+    try {
+      const response = await fetch("/api/admin/upload-image", { method: "POST", body: formData, credentials: "include" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Không thể tải ảnh.");
+      document.getElementById("product-image").value = result.url;
+      setStatus("products-status", "Đã tải ảnh lên.");
+    } catch (error) {
+      setStatus("products-status", error.message, true);
+    }
+  });
+  document.getElementById("form-add-voucher")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    setStatus("vouchers-status", "Đang thêm voucher...");
+    try {
+      await adminRequest("/api/admin/vouchers", {
+        method: "POST",
+        body: JSON.stringify({
+          code: document.getElementById("new-voucher-code").value.trim(),
+          description: document.getElementById("new-voucher-description").value.trim(),
+          type: document.getElementById("new-voucher-type").value,
+          value: Number(document.getElementById("new-voucher-value").value),
+          min_order: Number(document.getElementById("new-voucher-min-order").value || 0),
+          max_discount: Number(document.getElementById("new-voucher-max-discount").value || 0),
+          expiry_date: document.getElementById("new-voucher-expiry").value,
+          usage_limit: Number(document.getElementById("new-voucher-limit").value),
+          is_active: document.getElementById("new-voucher-active").value === "true"
+        })
+      });
+      form.reset();
+      await loadVouchers();
+      setStatus("vouchers-status", "Đã thêm voucher.");
+      showToast("Đã thêm voucher.");
+    } catch (error) {
+      setStatus("vouchers-status", error.message, true);
+      showToast(error.message, true);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
   document.getElementById("form-add-payment-method")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
