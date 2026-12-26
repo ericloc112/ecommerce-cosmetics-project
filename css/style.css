@@ -12,6 +12,7 @@
     --gold-light: #FFE4A1;
     --background: #FFF8EC;
     --white: #FFFFFF;
+    --red: #7a222a;
     --text: #333333;
     --muted: #777777;
     --border: #E8DCC8;
@@ -20,6 +21,7 @@
     --shadow: 0 8px 30px rgba(89, 8, 17, 0.08);
     --radius: 12px;
     --transition: 0.3s ease;
+
 }
 /* 02. RESET */
 
@@ -158,7 +160,7 @@ a:focus-visible {
 
 .btn-outline {
     background: transparent;
-    color: var(--white);
+    color: var(--red);
     border-color: var(--white);
 }
 
