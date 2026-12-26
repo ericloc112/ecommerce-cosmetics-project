@@ -11,13 +11,12 @@ const port = Number(process.env.PORT || 3000)
 const sessionDurationMs = 8 * 60 * 60 * 1000
 const sessions = new Map()
 
-const STAFF_ROLES = new Set(['admin', 'manager', 'staff', 'viewer'])
-const ALLOWED_ROLES = new Set(['admin', 'manager', 'staff', 'viewer', 'customer'])
+const STAFF_ROLES = new Set(['admin', 'manager', 'staff'])
+const ALLOWED_ROLES = new Set(['admin', 'manager', 'staff', 'customer'])
 const ROLE_HOME = {
   admin: '/pages/admin/index.html',
   manager: '/pages/admin/index.html',
   staff: '/pages/admin/index.html',
-  viewer: '/pages/admin/index.html',
   customer: '/pages/profile/index.html'
 }
 const ROLE_PERMISSIONS = {
@@ -27,26 +26,21 @@ const ROLE_PERMISSIONS = {
     'customers:write',
     'orders:read',
     'orders:update',
-    'bookings:read',
     'categories:read',
     'categories:write',
+    'shipments:read',
+    'shipments:write',
+    'payments:read',
+    'payments:write',
+    'products:read',
+    'products:write',
     'services:read',
     'services:write'
   ],
   staff: [
     'customers:read',
     'orders:read',
-    'orders:update',
-    'bookings:read',
-    'categories:read',
-    'services:read'
-  ],
-  viewer: [
-    'customers:read',
-    'orders:read',
-    'bookings:read',
-    'categories:read',
-    'services:read'
+    'orders:update'
   ],
   customer: ['profile:self', 'orders:self']
 }
@@ -165,7 +159,7 @@ async function startServer() {
     const user = req.admin || getSessionAccount(req)
     if (!user) return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản quản trị.' })
     if (user.role !== 'admin') {
-      return res.status(403).json({ error: 'Chỉ tài khoản admin mới có quyền đổi mật khẩu.' })
+      return res.status(403).json({ error: 'Chỉ tài khoản admin mới có quyền thực hiện thao tác này.' })
     }
     req.admin = user
     next()
@@ -199,6 +193,51 @@ async function startServer() {
       return null
     }
     return { name, slug, description: description || null }
+  }
+
+  function parseShipmentInput(body) {
+    if (!body || typeof body !== 'object') return null
+    const shipmentType = typeof body.shipment_type === 'string' ? body.shipment_type.trim() : ''
+    const description = typeof body.description === 'string' ? body.description.trim() : ''
+    if (!shipmentType || shipmentType.length > 100 || description.length > 1000) return null
+    return { shipment_type: shipmentType, description: description || null }
+  }
+
+  function parsePaymentMethodInput(body) {
+    if (!body || typeof body !== 'object') return null
+    const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : ''
+    const name = typeof body.name === 'string' ? body.name.trim() : ''
+    const description = typeof body.description === 'string' ? body.description.trim() : ''
+    const isActive = body.is_active === true || body.is_active === 'true' || body.is_active === 1
+    if (!code || code.length > 100 || !name || name.length > 255 || description.length > 2000) return null
+    return { code, name, description: description || null, is_active: isActive }
+  }
+
+  function parseProductInput(body) {
+    if (!body || typeof body !== 'object') return null
+    const productCode = typeof body.product_code === 'string' ? body.product_code.trim() : ''
+    const name = typeof body.name === 'string' ? body.name.trim() : ''
+    const description = typeof body.description === 'string' ? body.description.trim() : ''
+    const category = typeof body.category === 'string' ? body.category.trim() : ''
+    const imageUrl = typeof body.image_url === 'string' ? body.image_url.trim() : ''
+    const price = Number(body.price)
+    const stockQuantity = Number(body.stock_quantity)
+    const isActive = body.is_active === true || body.is_active === 'true' || body.is_active === 1
+
+    if (!productCode || productCode.length > 100 || !name || name.length > 255) return null
+    if (description.length > 5000 || category.length > 150 || imageUrl.length > 1000) return null
+    if (!Number.isFinite(price) || price < 0 || !Number.isInteger(stockQuantity) || stockQuantity < 0) return null
+
+    return {
+      product_code: productCode,
+      name,
+      description: description || null,
+      price,
+      stock_quantity: stockQuantity,
+      category: category || null,
+      image_url: imageUrl || null,
+      is_active: isActive
+    }
   }
 
   function parseServiceMetadata(raw) {
@@ -300,6 +339,31 @@ async function startServer() {
     return res.json({ customers })
   })
 
+  app.post('/api/admin/customers', requireStaff, requireAdminOnly, async (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {}
+    const username = typeof body.username === 'string' ? body.username.trim() : ''
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const password = typeof body.password === 'string' ? body.password : ''
+
+    if (!username || username.length > 80 || !email || email.length > 254 || password.length < 8) {
+      return res.status(400).json({ error: 'Thông tin khách hàng không hợp lệ (mật khẩu tối thiểu 8 ký tự).' })
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10)
+    const { data: account, error } = await supabase
+      .from('accounts')
+      .insert({ username, email, password_hash: passwordHash, role: 'customer', is_active: true })
+      .select('id, username, email, role, is_active, created_at')
+      .single()
+
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Email hoặc username đã tồn tại.' })
+      console.error('Supabase create customer failed:', error)
+      return res.status(500).json({ error: 'Không thể thêm khách hàng.' })
+    }
+    return res.status(201).json({ customer: account })
+  })
+
   app.patch('/api/admin/customers/:id', requireStaff, requirePermission('customers:write'), async (req, res) => {
     const accountId = parseRecordId(req.params.id)
     if (!accountId) return res.status(400).json({ error: 'Mã khách hàng không hợp lệ.' })
@@ -329,31 +393,57 @@ async function startServer() {
     return res.json({ profile })
   })
 
+  app.delete('/api/admin/customers/:id', requireStaff, requireAdminOnly, async (req, res) => {
+    const accountId = parseRecordId(req.params.id)
+    if (!accountId) return res.status(400).json({ error: 'Mã khách hàng không hợp lệ.' })
+
+    const { data: account, error } = await supabase
+      .from('accounts')
+      .delete()
+      .eq('id', accountId)
+      .eq('role', 'customer')
+      .select('id')
+      .maybeSingle()
+
+    if (error) {
+      console.error('Supabase delete customer failed:', error)
+      return res.status(500).json({ error: 'Không thể xóa khách hàng.' })
+    }
+    if (!account) return res.status(404).json({ error: 'Không tìm thấy khách hàng.' })
+    return res.json({ success: true })
+  })
+
   app.get('/api/admin/orders', requireStaff, requirePermission('orders:read'), async (_req, res) => {
     const { data: orders, error } = await supabase
       .from('orders')
-      .select('id, order_code, account_id, event_date, setup_time_slot, event_address, district, guest_count, subtotal, discount_amount, total_amount, order_status, payment_status, notes, created_at, order_items(id, service_name, package_name, quantity, line_total)')
+      .select('id, order_code, account_id, event_date, setup_time_slot, event_address, district, guest_count, subtotal, discount_amount, total_amount, order_status, payment_status, payment_method_id, notes, shipment_type, created_at, order_items(id, service_name, package_name, quantity, line_total)')
       .order('created_at', { ascending: false })
 
     if (error) return res.status(500).json({ error: 'Không thể tải danh sách đơn hàng.' })
     if (!orders.length) return res.json({ orders: [] })
 
     const accountIds = [...new Set(orders.map((order) => order.account_id))]
-    const [accountsResult, profilesResult] = await Promise.all([
+    const [accountsResult, profilesResult, shipmentsResult, paymentMethodsResult] = await Promise.all([
       supabase.from('accounts').select('id, username, email').in('id', accountIds),
-      supabase.from('profiles').select('account_id, full_name, phone').in('account_id', accountIds)
+      supabase.from('profiles').select('account_id, full_name, phone').in('account_id', accountIds),
+      supabase.from('shipment').select('shipment_type, description'),
+      supabase.from('payment_methods').select('id, code, name')
     ])
 
-    if (accountsResult.error || profilesResult.error) {
+    if (accountsResult.error || profilesResult.error || shipmentsResult.error || paymentMethodsResult.error) {
       return res.status(500).json({ error: 'Không thể tải thông tin khách hàng của đơn hàng.' })
     }
 
     const accountsById = new Map(accountsResult.data.map((a) => [String(a.id), a]))
     const profilesByAccountId = new Map(profilesResult.data.map((p) => [String(p.account_id), p]))
+    const shipmentsByType = new Map((shipmentsResult.data || []).map((shipment) => [String(shipment.shipment_type), shipment.description]))
+    const paymentMethodsById = new Map((paymentMethodsResult.data || []).map((method) => [String(method.id), method]))
 
     return res.json({
       orders: orders.map((order) => ({
         ...order,
+        shipment_description: shipmentsByType.get(String(order.shipment_type)) || null,
+        payment_method: paymentMethodsById.get(String(order.payment_method_id)) || null,
         customer: {
           ...accountsById.get(String(order.account_id)),
           ...profilesByAccountId.get(String(order.account_id))
@@ -509,6 +599,192 @@ async function startServer() {
     return res.json({ success: true })
   })
 
+  app.get('/api/admin/shipments', requireStaff, requirePermission('shipments:read'), async (_req, res) => {
+    const { data: shipments, error } = await supabase
+      .from('shipment')
+      .select('shipment_type, description')
+      .order('shipment_type')
+
+    if (error) return res.status(500).json({ error: 'Không thể tải danh mục vận chuyển.' })
+    return res.json({ shipments: shipments || [] })
+  })
+
+  app.post('/api/admin/shipments', requireStaff, requirePermission('shipments:write'), async (req, res) => {
+    const payload = parseShipmentInput(req.body)
+    if (!payload) return res.status(400).json({ error: 'Dữ liệu hình thức vận chuyển không hợp lệ.' })
+
+    const { data: shipment, error } = await supabase
+      .from('shipment')
+      .insert(payload)
+      .select('shipment_type, description')
+      .single()
+
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Loại vận chuyển đã tồn tại.' })
+      return res.status(500).json({ error: 'Không thể tạo hình thức vận chuyển.' })
+    }
+    return res.status(201).json({ shipment })
+  })
+
+  app.patch('/api/admin/shipments/:shipmentType', requireStaff, requirePermission('shipments:write'), async (req, res) => {
+    const shipmentType = String(req.params.shipmentType || '').trim()
+    const payload = parseShipmentInput(req.body)
+    if (!shipmentType || !payload) return res.status(400).json({ error: 'Loại hoặc dữ liệu vận chuyển không hợp lệ.' })
+
+    const { data: shipment, error } = await supabase
+      .from('shipment')
+      .update({ description: payload.description })
+      .eq('shipment_type', shipmentType)
+      .select('shipment_type, description')
+      .maybeSingle()
+
+    if (error) return res.status(500).json({ error: 'Không thể cập nhật hình thức vận chuyển.' })
+    if (!shipment) return res.status(404).json({ error: 'Không tìm thấy hình thức vận chuyển.' })
+    return res.json({ shipment })
+  })
+
+  app.delete('/api/admin/shipments/:shipmentType', requireStaff, requirePermission('shipments:write'), async (req, res) => {
+    const shipmentType = String(req.params.shipmentType || '').trim()
+    if (!shipmentType) return res.status(400).json({ error: 'Loại vận chuyển không hợp lệ.' })
+
+    const { data: shipment, error } = await supabase
+      .from('shipment')
+      .delete()
+      .eq('shipment_type', shipmentType)
+      .select('shipment_type')
+      .maybeSingle()
+
+    if (error) return res.status(500).json({ error: 'Không thể xóa hình thức vận chuyển.' })
+    if (!shipment) return res.status(404).json({ error: 'Không tìm thấy hình thức vận chuyển.' })
+    return res.json({ success: true })
+  })
+
+  app.get('/api/admin/payment-methods', requireStaff, requirePermission('payments:read'), async (_req, res) => {
+    const { data: methods, error } = await supabase
+      .from('payment_methods')
+      .select('id, code, name, description, is_active, created_at')
+      .order('created_at', { ascending: false })
+
+    if (error) return res.status(500).json({ error: 'Không thể tải hình thức thanh toán.' })
+    return res.json({ paymentMethods: methods || [] })
+  })
+
+  app.post('/api/admin/payment-methods', requireStaff, requirePermission('payments:write'), async (req, res) => {
+    const payload = parsePaymentMethodInput(req.body)
+    if (!payload) return res.status(400).json({ error: 'Dữ liệu hình thức thanh toán không hợp lệ.' })
+
+    const { data: method, error } = await supabase
+      .from('payment_methods')
+      .insert(payload)
+      .select('id, code, name, description, is_active, created_at')
+      .single()
+
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Mã hình thức thanh toán đã tồn tại.' })
+      return res.status(500).json({ error: 'Không thể thêm hình thức thanh toán.' })
+    }
+    return res.status(201).json({ paymentMethod: method })
+  })
+
+  app.patch('/api/admin/payment-methods/:id', requireStaff, requirePermission('payments:write'), async (req, res) => {
+    const methodId = parseRecordId(req.params.id)
+    const payload = parsePaymentMethodInput(req.body)
+    if (!methodId || !payload) return res.status(400).json({ error: 'Mã hoặc dữ liệu hình thức thanh toán không hợp lệ.' })
+
+    const { data: method, error } = await supabase
+      .from('payment_methods')
+      .update(payload)
+      .eq('id', methodId)
+      .select('id, code, name, description, is_active, created_at')
+      .maybeSingle()
+
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Mã hình thức thanh toán đã tồn tại.' })
+      return res.status(500).json({ error: 'Không thể cập nhật hình thức thanh toán.' })
+    }
+    if (!method) return res.status(404).json({ error: 'Không tìm thấy hình thức thanh toán.' })
+    return res.json({ paymentMethod: method })
+  })
+
+  app.delete('/api/admin/payment-methods/:id', requireStaff, requirePermission('payments:write'), async (req, res) => {
+    const methodId = parseRecordId(req.params.id)
+    if (!methodId) return res.status(400).json({ error: 'Mã hình thức thanh toán không hợp lệ.' })
+
+    const { data: method, error } = await supabase
+      .from('payment_methods')
+      .delete()
+      .eq('id', methodId)
+      .select('id')
+      .maybeSingle()
+
+    if (error) return res.status(500).json({ error: 'Không thể xóa hình thức thanh toán.' })
+    if (!method) return res.status(404).json({ error: 'Không tìm thấy hình thức thanh toán.' })
+    return res.json({ success: true })
+  })
+
+  app.get('/api/admin/products', requireStaff, requirePermission('products:read'), async (_req, res) => {
+    const { data: products, error } = await supabase
+      .from('products')
+      .select('id, product_code, name, description, price, stock_quantity, category, image_url, is_active, created_at, updated_at')
+      .order('created_at', { ascending: false })
+
+    if (error) return res.status(500).json({ error: 'Không thể tải danh sách sản phẩm.' })
+    return res.json({ products: products || [] })
+  })
+
+  app.post('/api/admin/products', requireStaff, requirePermission('products:write'), async (req, res) => {
+    const payload = parseProductInput(req.body)
+    if (!payload) return res.status(400).json({ error: 'Dữ liệu sản phẩm không hợp lệ.' })
+
+    const { data: product, error } = await supabase
+      .from('products')
+      .insert(payload)
+      .select('id, product_code, name, description, price, stock_quantity, category, image_url, is_active, created_at, updated_at')
+      .single()
+
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Mã sản phẩm đã tồn tại.' })
+      return res.status(500).json({ error: 'Không thể tạo sản phẩm.' })
+    }
+    return res.status(201).json({ product })
+  })
+
+  app.patch('/api/admin/products/:id', requireStaff, requirePermission('products:write'), async (req, res) => {
+    const productId = parseRecordId(req.params.id)
+    const payload = parseProductInput(req.body)
+    if (!productId || !payload) return res.status(400).json({ error: 'Mã hoặc dữ liệu sản phẩm không hợp lệ.' })
+
+    const { data: product, error } = await supabase
+      .from('products')
+      .update({ ...payload, updated_at: new Date().toISOString() })
+      .eq('id', productId)
+      .select('id, product_code, name, description, price, stock_quantity, category, image_url, is_active, created_at, updated_at')
+      .maybeSingle()
+
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Mã sản phẩm đã tồn tại.' })
+      return res.status(500).json({ error: 'Không thể cập nhật sản phẩm.' })
+    }
+    if (!product) return res.status(404).json({ error: 'Không tìm thấy sản phẩm.' })
+    return res.json({ product })
+  })
+
+  app.delete('/api/admin/products/:id', requireStaff, requirePermission('products:write'), async (req, res) => {
+    const productId = parseRecordId(req.params.id)
+    if (!productId) return res.status(400).json({ error: 'Mã sản phẩm không hợp lệ.' })
+
+    const { data: product, error } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', productId)
+      .select('id')
+      .maybeSingle()
+
+    if (error) return res.status(500).json({ error: 'Không thể xóa sản phẩm.' })
+    if (!product) return res.status(404).json({ error: 'Không tìm thấy sản phẩm.' })
+    return res.json({ success: true })
+  })
+
   app.post('/api/admin/services', requireStaff, requirePermission('services:write'), async (req, res) => {
     const payload = parseServiceInput(req.body)
     if (!payload) return res.status(400).json({ error: 'Dữ liệu gói dịch vụ không hợp lệ.' })
@@ -572,7 +848,7 @@ async function startServer() {
     return res.json({ success: true })
   })
 
-  app.get('/api/admin/users', requireStaff, requirePermission('*'), async (_req, res) => {
+  app.get('/api/admin/users', requireStaff, requireAdminOnly, async (_req, res) => {
     const { data: users, error } = await supabase
       .from('accounts')
       .select('id, username, email, role, is_active, created_at')
@@ -582,18 +858,24 @@ async function startServer() {
     return res.json({ users })
   })
 
-  app.post('/api/admin/users', requireStaff, requirePermission('*'), async (req, res) => {
+  app.post('/api/admin/users', requireStaff, requireAdminOnly, async (req, res) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {}
     const username = typeof body.username === 'string' ? body.username.trim() : ''
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
     const password = typeof body.password === 'string' ? body.password : ''
-    const role = ALLOWED_ROLES.has(body.role) ? body.role : 'staff'
+    const role = typeof body.role === 'string' ? body.role.trim().toLowerCase() : ''
 
+    if (!ALLOWED_ROLES.has(role)) {
+      return res.status(400).json({ error: 'Vai trò không hợp lệ.' })
+    }
     if (!username || username.length > 80 || !email || email.length > 254 || password.length < 8) {
       return res.status(400).json({ error: 'Thông tin tài khoản không hợp lệ (mật khẩu tối thiểu 8 ký tự).' })
     }
 
     const passwordHash = await bcrypt.hash(password, 10)
+    if (!passwordHash || !passwordHash.startsWith('$2')) {
+      return res.status(500).json({ error: 'Không thể mã hóa mật khẩu khi tạo tài khoản.' })
+    }
     const { data: user, error } = await supabase
       .from('accounts')
       .insert({ username, email, password_hash: passwordHash, role, is_active: true })
@@ -602,7 +884,17 @@ async function startServer() {
 
     if (error) {
       if (error.code === '23505') return res.status(409).json({ error: 'Email hoặc username đã tồn tại.' })
-      return res.status(500).json({ error: 'Không thể tạo tài khoản.' })
+      if (error.code === '23514' || String(error.message || '').includes('accounts_role_check')) {
+        return res.status(500).json({ error: 'Lỗi CHECK role accounts_role_check. Hãy chạy database/sync_accounts_roles.sql trong Supabase rồi thử lại.' })
+      }
+      console.error('Supabase create account failed:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint
+      })
+      const detail = [error.message, error.details, error.hint].filter(Boolean).join(' | ').slice(0, 500)
+      return res.status(500).json({ error: detail ? `Không thể tạo tài khoản: ${detail}` : 'Không thể tạo tài khoản.' })
     }
     return res.status(201).json({ user })
   })
@@ -614,20 +906,17 @@ async function startServer() {
 
     const updates = {}
     if (body.role !== undefined) {
-      if (!ALLOWED_ROLES.has(body.role)) return res.status(400).json({ error: 'Vai trò không hợp lệ.' })
-      if (targetId === req.admin.id && body.role !== req.admin.role) {
-        return res.status(400).json({ error: 'Không thể tự hạ quyền tài khoản đang đăng nhập.' })
-      }
-      updates.role = body.role
+      const role = typeof body.role === 'string' ? body.role.trim().toLowerCase() : ''
+      if (!ALLOWED_ROLES.has(role)) return res.status(400).json({ error: 'Vai trò không hợp lệ.' })
+      updates.role = role
     }
     if (body.is_active !== undefined) {
-      const nextActive = Boolean(body.is_active)
-      if (targetId === req.admin.id && !nextActive) {
-        return res.status(400).json({ error: 'Không thể tự khóa tài khoản đang đăng nhập.' })
-      }
-      updates.is_active = nextActive
+      updates.is_active = body.is_active === true || body.is_active === 'true' || body.is_active === 1
     }
     if (!Object.keys(updates).length) return res.status(400).json({ error: 'Không có trường nào để cập nhật.' })
+    if (updates.is_active !== undefined) {
+      updates.is_active = updates.is_active === true || updates.is_active === 'true' || updates.is_active === 1
+    }
 
     const { data: user, error } = await supabase
       .from('accounts')
@@ -636,9 +925,47 @@ async function startServer() {
       .select('id, username, email, role, is_active, created_at')
       .maybeSingle()
 
-    if (error) return res.status(500).json({ error: 'Không thể cập nhật tài khoản.' })
+    if (error) {
+      console.error('Supabase update account failed:', {
+        targetId,
+        updates,
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint
+      })
+      const detail = [error.message, error.details, error.hint].filter(Boolean).join(' | ').slice(0, 500)
+      return res.status(500).json({ error: detail ? `Không thể cập nhật tài khoản: ${detail}` : 'Không thể cập nhật tài khoản.' })
+    }
     if (!user) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' })
     return res.json({ user })
+  })
+
+  app.delete('/api/admin/users/:id', requireStaff, requireAdminOnly, async (req, res) => {
+    const targetId = parseRecordId(req.params.id)
+    if (!targetId) return res.status(400).json({ error: 'Mã tài khoản không hợp lệ.' })
+    if (String(targetId) === String(req.admin.id)) return res.status(400).json({ error: 'Không thể tự xóa tài khoản đang đăng nhập.' })
+
+    const { data: user, error } = await supabase
+      .from('accounts')
+      .delete()
+      .eq('id', targetId)
+      .select('id')
+      .maybeSingle()
+
+    if (error) {
+      console.error('Supabase delete account failed:', {
+        targetId,
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint
+      })
+      const detail = [error.message, error.details, error.hint].filter(Boolean).join(' | ').slice(0, 500)
+      return res.status(500).json({ error: detail ? `Không thể xóa tài khoản: ${detail}` : 'Không thể xóa tài khoản.' })
+    }
+    if (!user) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' })
+    return res.json({ success: true })
   })
 
   // Đặt ngay sau route trên (chỉ admin mới có quyền đổi mật khẩu)
@@ -655,6 +982,9 @@ async function startServer() {
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10)
+    if (!passwordHash || !passwordHash.startsWith('$2')) {
+      return res.status(500).json({ error: 'Không thể mã hóa mật khẩu mới.' })
+    }
     const { data: user, error } = await supabase
       .from('accounts')
       .update({ password_hash: passwordHash })
