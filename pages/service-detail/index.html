@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Chi tiết gói dịch vụ tiệc TEAVENTO.">
+  <meta name="description" content="Chi tiết sản phẩm / gói dịch vụ tiệc TEAVENTO.">
   <base href="../../">
-  <title>Chi tiết gói tiệc | TEAVENTO</title>
+  <title>Chi tiết sản phẩm | TEAVENTO</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/style.css">
   <style>
     .detail-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 24px; }
-    .main-img-box { width: 100%; height: 360px; border-radius: 14px; overflow: hidden; border: 1px solid #e5e7eb; }
+    .main-img-box { width: 100%; height: 360px; border-radius: 14px; overflow: hidden; border: 1px solid #e5e7eb; background: #fdf8f6; }
     .main-img-box img { width: 100%; height: 100%; object-fit: cover; }
     @media (max-width: 768px) {
       .detail-wrapper { grid-template-columns: 1fr; }
@@ -39,38 +39,54 @@
 
   <main class="section">
     <div class="container">
-      <p><a href="pages/products/index.html" style="color:#8b1e24;">← Quay lại danh mục dịch vụ</a></p>
+      <p><a href="pages/products/index.html" style="color:#8b1e24;">← Quay lại danh mục sản phẩm</a></p>
 
-      <p id="service-detail-status" role="status" aria-live="polite">Đang tải dịch vụ...</p>
+      <p id="service-detail-status" role="status" aria-live="polite">Đang tải sản phẩm...</p>
 
       <div id="service-detail-content" hidden>
         <div class="detail-wrapper">
-          <div class="main-img-box">
-            <img id="main-gallery-img" alt="Ảnh dịch vụ" hidden>
-            <div id="main-gallery-placeholder" style="height:100%;display:flex;align-items:center;justify-content:center;color:#6b7280;">
-              Dịch vụ chưa có hình ảnh
+          <div>
+            <div class="main-img-box">
+              <img id="main-gallery-img" alt="Ảnh sản phẩm" hidden>
+              <div id="main-gallery-placeholder" style="height:100%;display:flex;align-items:center;justify-content:center;color:#6b7280;">
+                Sản phẩm chưa có hình ảnh
+              </div>
             </div>
+            <div id="gallery-thumbs" style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;"></div>
           </div>
 
           <div>
             <span class="section-label" id="detail-category"></span>
-            <span id="detail-featured" hidden style="margin-left:8px;color:#b45309;font-size:13px;font-weight:600;">Gói nổi bật</span>
+            <span id="detail-featured" hidden style="margin-left:8px;color:#b45309;font-size:13px;font-weight:600;">Nổi bật</span>
             <h2 id="detail-title" style="font-size:32px;margin:8px 0;"></h2>
             <p id="detail-desc" style="color:#4b5563;line-height:1.6;margin-bottom:16px;"></p>
 
             <div style="background:#fdf8f6;padding:16px;border-radius:10px;border:1px solid #f3e8e2;">
-              <div id="detail-unit-price" style="font-size:24px;font-weight:700;color:#8b1e24;"></div>
+              <div style="display:flex;align-items:baseline;gap:8px;">
+                <span id="detail-unit-price" style="font-size:24px;font-weight:700;color:#8b1e24;"></span>
+                <span id="detail-unit-label" style="font-size:14px;color:#6b7280;">1 set</span>
+              </div>
               <div id="detail-min-guests" style="font-size:14px;color:#6b7280;margin-top:4px;"></div>
             </div>
 
-            <button type="button" id="btn-book-now" class="btn btn-primary" style="width:100%;padding:14px;font-size:16px;margin-top:20px;">
-              Đặt gói tiệc này ngay
+            <div style="display:flex;align-items:center;gap:12px;margin-top:16px;">
+              <span style="font-weight:600;">Số lượng:</span>
+              <button type="button" id="qty-minus" class="btn btn-outline" style="width:38px;height:38px;padding:0;">-</button>
+              <input type="number" id="detail-qty" value="1" min="1" style="width:64px;height:38px;text-align:center;border:1px solid #d1d5db;border-radius:8px;">
+              <button type="button" id="qty-plus" class="btn btn-outline" style="width:38px;height:38px;padding:0;">+</button>
+            </div>
+
+            <button type="button" id="btn-add-to-cart" class="btn btn-primary" style="width:100%;padding:14px;font-size:16px;margin-top:18px;">
+              Thêm vào giỏ hàng
+            </button>
+            <button type="button" id="btn-book-now" class="btn btn-outline" style="width:100%;padding:12px;font-size:15px;margin-top:10px;">
+              Đặt tiệc / báo giá ngay
             </button>
           </div>
         </div>
 
         <section id="related-services-section" style="margin-top:48px;" hidden>
-          <h3 style="margin-bottom:20px;">Các gói tiệc liên quan khác</h3>
+          <h3 style="margin-bottom:20px;">Các sản phẩm liên quan khác</h3>
           <div class="service-grid" id="related-services-grid"></div>
         </section>
       </div>
