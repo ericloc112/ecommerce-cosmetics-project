@@ -8,12 +8,10 @@
 const $ = (id) => document.getElementById(id);
 
 const bookingForm = $("bookingForm");
-const categorySelect = $("categorySelect");
 const serviceSelect = $("serviceSelect");
 const packageSelect = $("packageSelect");
 const guestCount = $("guestCount");
 
-let categories = [];
 let services = [];
 let products = [];
 let selectedCartItems = [];
@@ -177,170 +175,79 @@ function restoreBookingDraft() {
 // LOAD SERVICE DATA
 // ==========================================
 
-function isLocalBookingHost() {
-    return ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
-}
-
-async function loadServicesFromSupabase(config) {
-    if (!window.supabase?.createClient) {
-        throw new Error("Không tải được Supabase client. Vui lòng tải lại trang.");
-    }
-
-    const client = window.supabase.createClient(config.url, config.publishableKey, {
-        auth: { autoRefreshToken: false, persistSession: false }
-    });
-    const [categoriesResult, servicesResult, packagesResult] = await Promise.all([
-        client.from("categories")
-            .select("id, name, slug")
-            .order("id"),
-        client.from("services")
-            .select("id, category_id, name, description, price_per_guest, min_guests, image_url, is_featured, tag, unit, lead_time_hours")
-            .order("id"),
-        client.from("service_packages")
-            .select("id, service_id, package_name, price, included_setup, description")
-            .order("id")
-    ]);
-
-    for (const [table, result] of [
-        ["categories", categoriesResult],
-        ["services", servicesResult],
-        ["service_packages", packagesResult]
-    ]) {
-        if (!result.error) continue;
-        const denied = [401, 403].includes(result.error.status) ||
-            ["42501", "PGRST301", "PGRST302"].includes(result.error.code);
-        const detail = denied
-            ? "Supabase đã từ chối SELECT; cần quyền SELECT theo RLS cho vai trò anon."
-            : result.error.message || "Truy vấn không thành công.";
-        throw new Error(`Không thể đọc bảng ${table}: ${detail}`);
-    }
-
-    const packagesByServiceId = new Map();
-    (packagesResult.data || []).forEach(item => {
-        const serviceId = String(item.service_id);
-        const servicePackages = packagesByServiceId.get(serviceId) || [];
-        servicePackages.push({
-            id: item.id,
-            name: item.package_name,
-            price: item.price,
-            description: item.description || ""
-        });
-        packagesByServiceId.set(serviceId, servicePackages);
-    });
-
-    return {
-        categories: categoriesResult.data || [],
-        services: (servicesResult.data || []).map(service => ({
-            ...service,
-            packages: packagesByServiceId.get(String(service.id)) || []
-        }))
-    };
-}
-
 async function loadBookingServices() {
-    categorySelect.disabled = true;
     serviceSelect.disabled = true;
     packageSelect.disabled = true;
-    categorySelect.replaceChildren(new Option("Đang tải loại dịch vụ...", ""));
     serviceSelect.replaceChildren(new Option("Đang tải danh sách dịch vụ...", ""));
     packageSelect.replaceChildren(new Option("Đang chờ danh sách dịch vụ...", ""));
 
     try {
-        const config = window.TEAVENTO_SUPABASE_CONFIG || {};
-        let databaseCategories;
-        let databaseServices;
-        if (config.url && config.publishableKey) {
-            const result = await loadServicesFromSupabase(config);
-            databaseCategories = result.categories;
-            databaseServices = result.services;
-        } else if (isLocalBookingHost()) {
-            const [servicesResponse, categoriesResponse] = await Promise.all([
-                fetch("/api/services", { credentials: "include" }),
-                fetch("/api/categories", { credentials: "include" })
-            ]);
-            const [serviceData, categoryData] = await Promise.all([
-                servicesResponse.json(),
-                categoriesResponse.json()
-            ]);
-            if (!servicesResponse.ok) {
-                throw new Error(serviceData.error || "Không tải được danh sách dịch vụ.");
-            }
-            if (!categoriesResponse.ok) {
-                throw new Error(categoryData.error || "Không tải được danh sách loại dịch vụ.");
-            }
-            databaseServices = Array.isArray(serviceData.services)
-                ? serviceData.services
-                : [];
-            databaseCategories = Array.isArray(categoryData.categories)
-                ? categoryData.categories
-                : [];
-        } else {
-            throw new Error("Trang Đặt tiệc chưa được cấu hình Supabase URL và publishable key.");
+        const servicesResponse = await fetch("/api/services", {
+            credentials: "include"
+        });
+        let serviceData;
+        try {
+            serviceData = await servicesResponse.json();
+        } catch {
+            throw new Error("API dịch vụ trả về dữ liệu không hợp lệ.");
         }
-
-        categories = databaseCategories
-            .filter(category =>
-                category &&
-                category.id != null &&
-                String(category.id).trim() &&
-                typeof category.name === "string" &&
-                category.name.trim()
-            )
-            .map(category => ({
-                id: String(category.id),
-                name: category.name.trim()
-            }));
+        if (!serviceData || typeof serviceData !== "object" || Array.isArray(serviceData)) {
+            throw new Error("API dịch vụ trả về dữ liệu không hợp lệ.");
+        }
+        if (!servicesResponse.ok) {
+            throw new Error(serviceData.error || "Không tải được danh sách dịch vụ.");
+        }
+        const databaseServices = Array.isArray(serviceData.services)
+            ? serviceData.services
+            : [];
 
         services = databaseServices
             .filter(service =>
                 service &&
                 service.id != null &&
                 String(service.id).trim() &&
-                service.category_id != null &&
                 typeof service.name === "string" &&
                 service.name.trim()
             )
             .map(service => {
-                const rawPackages = Array.isArray(service.metadata?.packages)
+                const apiPackages = Array.isArray(service.metadata?.packages)
                     ? service.metadata.packages
-                    : Array.isArray(service.packages)
-                        ? service.packages
-                        : [];
-                const apiPackages = rawPackages
-                    .filter(item =>
-                        item &&
-                        item.id != null &&
-                        String(item.id).trim() &&
-                        typeof (item.name || item.package_name) === "string" &&
-                        (item.name || item.package_name).trim() &&
-                        Number.isFinite(Number(item.price)) &&
-                        Number(item.price) >= 0
-                    )
-                    .map(item => ({
-                        id: String(item.id),
-                        name: (item.name || item.package_name).trim(),
-                        price: Number(item.price),
-                        description: item.description || ""
-                    }));
+                        .filter(item =>
+                            item &&
+                            item.id != null &&
+                            String(item.id).trim() &&
+                            typeof item.name === "string" &&
+                            item.name.trim() &&
+                            Number.isFinite(Number(item.price)) &&
+                            Number(item.price) >= 0
+                        )
+                        .map(item => ({
+                            id: item.id == null ? null : String(item.id),
+                            name: item.name.trim(),
+                            price: Number(item.price),
+                            description: item.description || ""
+                        }))
+                    : [];
+                const servicePrice = Number(service.price_per_guest);
+                const packages = apiPackages.length
+                    ? apiPackages
+                    : Number.isFinite(servicePrice) && servicePrice > 0
+                    ? [{ id: null, name: "Tiêu chuẩn", price: servicePrice, description: "" }]
+                    : [];
 
                 return {
                     id: String(service.id),
-                    categoryId: String(service.category_id),
                     name: service.name.trim(),
                     minimum: Number(service.min_guests || 1),
                     unit: service.unit || "khách",
                     leadTimeHours: Number(service.lead_time_hours || 24),
-                    packages: apiPackages
+                    packages
                 };
-            });
+            })
+            .filter(service => service.packages.length > 0);
 
-        populateCategories();
-        categorySelect.disabled = categories.length === 0;
-        if (!categories.length) {
-            showBookingSubmitMessage(
-                "Chưa có loại dịch vụ khả dụng. Nếu dự kiến có dữ liệu, hãy kiểm tra SELECT/RLS của bảng categories.",
-                true
-            );
+        if (!services.length) {
+            throw new Error("API hiện chưa có dịch vụ kèm gói hợp lệ để đặt.");
         }
 
         try {
@@ -358,11 +265,8 @@ async function loadBookingServices() {
         }
 
         populateServices();
+        serviceSelect.disabled = false;
         restoreBookingSelection();
-        if (!serviceSelect.value) populatePackages();
-        serviceSelect.disabled = !categorySelect.value || !services.some(
-            service => service.categoryId === categorySelect.value
-        );
         restoreBookingDraft();
         loadBookingCartItems();
 
@@ -370,12 +274,8 @@ async function loadBookingServices() {
         console.error("Booking services:", error);
 
         const message = error instanceof TypeError && /fetch/i.test(error.message)
-            ? isLocalBookingHost()
-                ? "Không thể kết nối API dịch vụ. Hãy chạy máy chủ Node bằng npm start và kiểm tra cấu hình backend."
-                : "Không thể kết nối Supabase. Vui lòng kiểm tra cấu hình public và quyền SELECT/RLS."
+            ? "Không thể kết nối API dịch vụ. Hãy chạy máy chủ Node bằng npm start và kiểm tra cấu hình backend."
             : error.message || "Không tải được danh sách dịch vụ.";
-        categorySelect.replaceChildren(new Option(message, ""));
-        categorySelect.disabled = true;
         serviceSelect.replaceChildren(new Option(message, ""));
         serviceSelect.disabled = true;
         packageSelect.replaceChildren(new Option("Không tải được danh sách gói.", ""));
@@ -389,41 +289,16 @@ async function loadBookingServices() {
 // ==========================================
 
 function populateServices() {
-    const categoryId = categorySelect.value;
-    const categoryServices = services.filter(
-        service => service.categoryId === categoryId
-    );
-    serviceSelect.replaceChildren(new Option(
-        categoryId
-            ? categoryServices.length
-                ? "-- Chọn dịch vụ --"
-                : "Không có dịch vụ thuộc loại này."
-            : "-- Chọn loại dịch vụ trước --",
-        ""
-    ));
-    serviceSelect.disabled = !categoryId || categoryServices.length === 0;
+    serviceSelect.innerHTML =
+        '<option value="">-- Chọn dịch vụ --</option>';
 
-    categoryServices.forEach(service => {
+    services.forEach(service => {
         const option = document.createElement("option");
 
         option.value = service.id;
         option.textContent = service.name;
 
         serviceSelect.appendChild(option);
-    });
-}
-
-function populateCategories() {
-    categorySelect.replaceChildren(new Option(
-        categories.length ? "-- Chọn loại dịch vụ --" : "Chưa có loại dịch vụ.",
-        ""
-    ));
-
-    categories.forEach(category => {
-        const option = document.createElement("option");
-        option.value = category.id;
-        option.textContent = category.name;
-        categorySelect.appendChild(option);
     });
 }
 
@@ -434,14 +309,8 @@ function populateCategories() {
 function populatePackages() {
     const service = getService(serviceSelect.value);
 
-    packageSelect.replaceChildren(new Option(
-        service
-            ? service.packages.length
-                ? "-- Chọn gói tiệc --"
-                : "Chưa có gói dịch vụ cho dịch vụ này."
-            : "-- Chọn dịch vụ trước --",
-        ""
-    ));
+    packageSelect.innerHTML =
+        '<option value="">-- Chọn gói tiệc --</option>';
     packageSelect.disabled = true;
 
     if (!service) {
@@ -569,10 +438,6 @@ function updateSummary() {
 // FORM EVENTS
 // ==========================================
 
-categorySelect.addEventListener("change", () => {
-    populateServices();
-    populatePackages();
-});
 serviceSelect.addEventListener("change", populatePackages);
 packageSelect.addEventListener("change", updateSummary);
 guestCount.addEventListener("input", updateSummary);
@@ -904,15 +769,12 @@ function restoreBookingSelection() {
     if (!selection) return;
     const service = getService(selection.serviceId);
     if (!service) return;
-    if (!categories.some(category => category.id === service.categoryId)) return;
     const selectedPackage = findServicePackage(
         service,
         selection.packageId,
         selection.packageName
     );
 
-    categorySelect.value = service.categoryId;
-    populateServices();
     serviceSelect.value = service.id;
     populatePackages();
     if (!selectedPackage) {
