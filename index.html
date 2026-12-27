@@ -27,6 +27,57 @@
     <!-- CSS PHẦN CỦA HẰNG (TÌM KIẾM LỌC & BÁO GIÁ PDF) -->
     <link rel="stylesheet" href="css/search-filter.css">
     <link rel="stylesheet" href="css/quotation.css">
+
+    <!-- CSS THANH TÌM KIẾM NHANH ĐẦU TRANG CHỦ -->
+    <style>
+        .tv-top-search-strip {
+            position: sticky;
+            top: 0;
+            z-index: 95;
+            background: #fffdf9;
+            border-bottom: 1px solid rgba(139, 30, 36, 0.16);
+            padding: 10px 0;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+        }
+
+        .tv-top-search-form {
+            display: grid;
+            grid-template-columns: auto 1.8fr 185px 115px auto auto;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .tv-top-search-form input,
+        .tv-top-search-form select {
+            padding: 9px 12px;
+            border: 1px solid #d6cfc7;
+            border-radius: 8px;
+            background: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            min-width: 0;
+        }
+
+        .tv-top-search-form .btn {
+            white-space: nowrap;
+        }
+
+        @media (max-width: 960px) {
+            .tv-top-search-form {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .tv-top-search-form > i {
+                display: none;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .tv-top-search-form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -61,6 +112,7 @@
                 <a href="index.html" data-i18n="navHome">Trang chủ</a>
                 <a href="pages/about/index.html" data-i18n="navAbout">Giới thiệu</a>
                 <a href="pages/services/index.html" data-i18n="navServices">Dịch vụ</a>
+                <a href="pages/products/index.html">Sản phẩm</a>
                 <a href="pages/orders/history/index.html" data-i18n="navHistory">Lịch sử đặt tiệc</a>
                 <a href="pages/contact/index.html" data-i18n="navContact">Liên hệ</a>
             </nav>
@@ -73,19 +125,17 @@
                     <button type="button" id="langEN">EN</button>
                 </div>
 
+                <!-- [DEV: Thảo] Module Giỏ hàng (2.4.1) -->
+                <a href="pages/cart/index.html" class="btn-cart" id="cartBtn">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    <span>Giỏ hàng</span>
+                    <span class="cart-badge" id="cartCount">0</span>
+                </a>
 
-<!-- [DEV: Thảo] Module Giỏ hàng (2.4.1) -->
-<a href="pages/cart/index.html" class="btn-cart" id="cartBtn">
-    <i class="fa-solid fa-cart-shopping"></i>
-    <span>Giỏ hàng</span>
-    <span class="cart-badge" id="cartCount">0</span>
-</a>
-
-<button type="button" class="btn-login" id="loginBtn">
-    <i class="fa-regular fa-user"></i>
-    <span id="loginText">Đăng nhập</span>
-</button>
-
+                <button type="button" class="btn-login" id="loginBtn">
+                    <i class="fa-regular fa-user"></i>
+                    <span id="loginText">Đăng nhập</span>
+                </button>
 
                 <a href="pages/booking/index.html" class="btn btn-primary" data-i18n="bookNow">
                     Đặt tiệc ngay
@@ -100,6 +150,39 @@
             </div>
         </div>
     </header>
+
+    <!-- THANH TÌM KIẾM NHANH ĐẦU TRANG CHỦ -->
+    <div class="tv-top-search-strip" id="tvTopSearchStrip" role="region" aria-label="Tìm kiếm nhanh sản phẩm">
+        <div class="container">
+            <form class="tv-top-search-form" id="tvTopSearchForm" action="pages/products/index.html" method="get">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input
+                    type="search"
+                    name="q"
+                    id="tvTopSearchInput"
+                    placeholder="Tìm gói Tea Break, Finger Food, món lẻ, khoảng giá..."
+                    autocomplete="off"
+                >
+                <select name="price" id="tvTopPriceSelect" aria-label="Lọc nhanh mức giá">
+                    <option value="all">Mọi mức giá</option>
+                    <option value="under-100">Dưới 100.000đ</option>
+                    <option value="100-300">100.000đ – 300.000đ</option>
+                    <option value="over-300">Trên 300.000đ</option>
+                </select>
+                <input
+                    type="number"
+                    name="guests"
+                    id="tvTopGuestsInput"
+                    min="1"
+                    step="1"
+                    placeholder="Số khách"
+                    aria-label="Số khách tối thiểu"
+                >
+                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                <a href="pages/products/index.html" class="btn btn-outline">Bộ lọc đầy đủ</a>
+            </form>
+        </div>
+    </div>
 
     <main>
 
@@ -666,6 +749,7 @@
 
                 <a href="#home">Trang chủ</a>
                 <a href="#about">Giới thiệu TEAVENTO</a>
+                <a href="pages/products/index.html">Sản phẩm & Tìm kiếm</a>
                 <a href="#services">Thực đơn Tết 2027</a>
                 <a href="pages/booking/index.html">Đặt tiệc ngay</a>
                 <a href="pages/orders/history/index.html">Lịch sử đặt tiệc</a>
@@ -1001,56 +1085,80 @@
     <script src="js/search-filter.js" defer></script>
     <script src="js/quotation.js" defer></script>
     <!-- [DEV: Hồ Thu Hằng] Chức năng mở rộng 2.9.1: Đối soát cọc 50% & Tạo Standee/Thiệp mời QR -->
-<script src="js/event-standee.js" defer></script>
-    
-<!-- [DEV: Võ Thị Ngọc Hiển] Module Voucher & Khuyến mãi (2.7.1 & 2.7.2) -->
-<script src="js/voucher.js" defer></script>
-<!-- [DEV: Võ Thị Ngọc Hiển & Nguyễn Thị Kim Nguyên] Cổng thanh toán Sandbox (2.5.1 & 2.5.2) -->
-<script src="js/payment.js" defer></script>
-<!-- [DEV: Thảo] Module Giỏ hàng (2.4.1) -->
-<script src="js/cart.js" defer></script>
+    <script src="js/event-standee.js" defer></script>
 
-<!-- [DEV: Thảo] Drawer Giỏ hàng (2.4.1) -->
-<div class="cart-drawer-overlay" id="cartOverlay"></div>
+    <!-- [DEV: Võ Thị Ngọc Hiển] Module Voucher & Khuyến mãi (2.7.1 & 2.7.2) -->
+    <script src="js/voucher.js" defer></script>
+    <!-- [DEV: Võ Thị Ngọc Hiển & Nguyễn Thị Kim Nguyên] Cổng thanh toán Sandbox (2.5.1 & 2.5.2) -->
+    <script src="js/payment.js" defer></script>
+    <!-- [DEV: Thảo] Module Giỏ hàng (2.4.1) -->
+    <script src="js/cart.js" defer></script>
 
-<aside class="cart-drawer" id="cartDrawer"
-    role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+    <!-- [DEV: Thảo] Drawer Giỏ hàng (2.4.1) -->
+    <div class="cart-drawer-overlay" id="cartOverlay"></div>
 
-    <div class="cart-drawer-header">
-        <h2 id="cartTitle">
-            <i class="fa-solid fa-cart-shopping"></i>
-            Giỏ hàng sự kiện
-        </h2>
+    <aside class="cart-drawer" id="cartDrawer"
+        role="dialog" aria-modal="true" aria-labelledby="cartTitle">
 
-        <button type="button" id="closeCartBtn"
-            class="cart-close-btn" aria-label="Đóng giỏ hàng">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-    </div>
+        <div class="cart-drawer-header">
+            <h2 id="cartTitle">
+                <i class="fa-solid fa-cart-shopping"></i>
+                Giỏ hàng sự kiện
+            </h2>
 
-    <div class="cart-drawer-body" id="cartDrawerBody">
-        <div class="cart-empty" id="cartEmpty">
-            <i class="fa-solid fa-basket-shopping"></i>
-            <p>Giỏ hàng của bạn đang trống.</p>
+            <button type="button" id="closeCartBtn"
+                class="cart-close-btn" aria-label="Đóng giỏ hàng">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
         </div>
 
-        <div id="cartItems"></div>
-    </div>
+        <div class="cart-drawer-body" id="cartDrawerBody">
+            <div class="cart-empty" id="cartEmpty">
+                <i class="fa-solid fa-basket-shopping"></i>
+                <p>Giỏ hàng của bạn đang trống.</p>
+            </div>
 
-    <div class="cart-drawer-footer">
-        <div class="cart-subtotal">
-            <span>Tạm tính (chưa gồm VAT):</span>
-            <strong id="cartSubtotal">0 ₫</strong>
+            <div id="cartItems"></div>
         </div>
 
-        <a href="pages/booking/index.html"
-   class="cart-checkout-btn"
-   id="cartCheckoutBtn">
-    Tiến hành đặt tiệc
-    <i class="fa-solid fa-arrow-right"></i>
-</a>
-    </div>
-</aside>
-<script src="js/menu-db.js" defer></script>
+        <div class="cart-drawer-footer">
+            <div class="cart-subtotal">
+                <span>Tạm tính (chưa gồm VAT):</span>
+                <strong id="cartSubtotal">0 ₫</strong>
+            </div>
+
+            <a href="pages/booking/index.html"
+                class="cart-checkout-btn"
+                id="cartCheckoutBtn">
+                Tiến hành đặt tiệc
+                <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+    </aside>
+    <script src="js/menu-db.js" defer></script>
+
+    <!-- XỬ LÝ CHUYỂN HƯỚNG TÌM KIẾM TỪ ĐẦU TRANG CHỦ SANG TRANG SẢN PHẨM -->
+    <script>
+        (function () {
+            const form = document.getElementById("tvTopSearchForm");
+            if (!form) return;
+            form.addEventListener("submit", function (event) {
+                event.preventDefault();
+                const qEl = document.getElementById("tvTopSearchInput");
+                const priceEl = document.getElementById("tvTopPriceSelect");
+                const guestsEl = document.getElementById("tvTopGuestsInput");
+
+                const params = new URLSearchParams();
+                if (qEl && qEl.value.trim()) params.set("q", qEl.value.trim());
+                if (priceEl && priceEl.value !== "all") params.set("price", priceEl.value);
+                if (guestsEl && guestsEl.value.trim()) params.set("guests", guestsEl.value.trim());
+
+                const target = form.getAttribute("action") || "pages/products/index.html";
+                const qs = params.toString();
+                window.location.href = qs ? `${target}?${qs}` : target;
+            });
+        })();
+    </script>
 </body>
+
 </html>
