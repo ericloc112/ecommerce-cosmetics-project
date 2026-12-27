@@ -445,6 +445,37 @@ a:focus-visible {
     margin-top: 10px;
 }
 
+.tet-section-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(92%, 1120px);
+    margin: 0 auto;
+    color: #B49A67;
+}
+
+.tet-section-divider::before,
+.tet-section-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    opacity: 0.55;
+}
+
+.tet-section-divider::before {
+    background: linear-gradient(90deg, transparent, currentColor);
+}
+
+.tet-section-divider::after {
+    background: linear-gradient(90deg, currentColor, transparent);
+}
+
+.tet-section-divider__flower {
+    flex: none;
+    width: 26px;
+    height: 26px;
+}
+
 /* 08. SERVICES */
 
 .services {
