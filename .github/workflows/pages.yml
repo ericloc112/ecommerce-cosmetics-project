@@ -31,6 +31,29 @@ jobs:
           cp -R css images js pages index.html _site/
           touch _site/.nojekyll
 
+      - name: Configure public Supabase client
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const config = {
+            url: process.env.SUPABASE_URL || '',
+            publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || ''
+          }
+
+          if (!config.url || !config.publishableKey) {
+            console.error('Set the SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY GitHub Actions secrets before deploying.')
+            process.exit(1)
+          }
+
+          fs.writeFileSync(
+            '_site/js/supabase-public-config.js',
+            `window.TEAVENTO_SUPABASE_CONFIG = ${JSON.stringify(config)};\n`
+          )
+          NODE
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
