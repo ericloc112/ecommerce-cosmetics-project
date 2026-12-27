@@ -21,7 +21,19 @@ function getCart() {
 
         const cart = JSON.parse(data);
 
-        return Array.isArray(cart) ? cart : [];
+        if (!Array.isArray(cart)) return [];
+        return cart
+            .filter(item => item && typeof item === 'object')
+            .map(item => {
+                if (!item.type && item.price != null && item.quantity != null) {
+                    return {
+                        ...item,
+                        type: 'product',
+                        productId: item.productId || item.id
+                    };
+                }
+                return { ...item, type: item.type || 'service_package' };
+            });
 
     } catch (error) {
         console.error('Lỗi đọc giỏ hàng:', error);
@@ -110,6 +122,13 @@ function addToCart(packageData) {
 
     if (existingItem) {
         existingItem.pax = Number(existingItem.pax) + initialPax;
+        existingItem.type = existingItem.type || 'service_package';
+        existingItem.serviceId = packageData.serviceId || existingItem.serviceId;
+        if (packageData.packageId != null) {
+            existingItem.packageId = packageData.packageId;
+        }
+        existingItem.packageName = packageData.packageName || existingItem.packageName;
+        existingItem.unit = packageData.unit || existingItem.unit || 'khách';
 
         // Giữ nguyên trạng thái chọn thanh toán hiện tại.
         if (typeof existingItem.selected !== 'boolean') {
@@ -119,10 +138,15 @@ function addToCart(packageData) {
     } else {
         cart.push({
             id: packageData.id,
+            type: 'service_package',
+            serviceId: packageData.serviceId || null,
+            packageId: packageData.packageId ?? null,
+            packageName: packageData.packageName || packageData.name,
             name: packageData.name,
             pricePerPax: price,
             pax: initialPax,
             minPax: minPax,
+            unit: packageData.unit || 'khách',
             category: packageData.category || 'Tea Break',
             image: packageData.image || '',
             selected: true
@@ -148,6 +172,18 @@ function updateCartItemPax(id, newPax) {
     );
 
     if (!item) return false;
+
+    if (item.type === 'product') {
+        const quantity = Number(newPax);
+
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+            alert('Số lượng sản phẩm không hợp lệ.');
+            return false;
+        }
+
+        item.quantity = quantity;
+        return saveCart(cart);
+    }
 
     const pax = Number(newPax);
 
@@ -179,9 +215,10 @@ function increaseCartItemPax(id, amount = 1) {
 
     if (!item) return false;
 
+    const quantity = item.type === 'product' ? item.quantity : item.pax;
     return updateCartItemPax(
         id,
-        Number(item.pax) + Math.max(1, Math.floor(Number(amount) || 1))
+        Number(quantity) + Math.max(1, Math.floor(Number(amount) || 1))
     );
 }
 
@@ -196,13 +233,16 @@ function decreaseCartItemPax(id, amount = 1) {
 
     if (!item) return false;
 
-    const minPax = Number(item.minPax) || DEFAULT_MIN_PAX;
+    const minPax = item.type === 'product'
+        ? 1
+        : Number(item.minPax) || DEFAULT_MIN_PAX;
+    const quantity = item.type === 'product' ? item.quantity : item.pax;
 
     return updateCartItemPax(
         id,
         Math.max(
             minPax,
-            Number(item.pax) - Math.max(1, Math.floor(Number(amount) || 1))
+            Number(quantity) - Math.max(1, Math.floor(Number(amount) || 1))
         )
     );
 }
@@ -241,6 +281,52 @@ function selectAllCartItems(selected) {
 }
 
 // ======================================
+// [DEV: Thảo] 8C. XÓA TỪNG GÓI TIỆC
+// ======================================
+
+function removeFromCart(id) {
+    const cart = getCart();
+
+    const updatedCart = cart.filter(
+        item => String(item.id) !== String(id)
+    );
+
+    if (updatedCart.length === cart.length) {
+        console.warn("Không tìm thấy gói tiệc cần xóa:", id);
+        return false;
+    }
+
+    const success = saveCart(updatedCart);
+
+    if (success) {
+        showCartToast("Đã xóa gói tiệc khỏi giỏ hàng.");
+    }
+
+    return success;
+}
+
+function removeSelectedFromCart() {
+    const cart = getCart();
+    const selectedItems = cart.filter(item => item.selected !== false);
+    if (!selectedItems.length) return false;
+
+    if (!window.confirm(`Xóa ${selectedItems.length} sản phẩm đã chọn khỏi giỏ hàng?`)) {
+        return false;
+    }
+
+    const selectedIds = new Set(
+        selectedItems.map(item => `${item.type}:${item.id}`)
+    );
+    const remainingItems = cart.filter(
+        item => !selectedIds.has(`${item.type}:${item.id}`)
+    );
+    if (!saveCart(remainingItems)) return false;
+
+    showCartToast("Đã xóa các sản phẩm được chọn khỏi giỏ hàng.");
+    return true;
+}
+
+// ======================================
 // 9. XÓA TOÀN BỘ GIỎ HÀNG
 // ======================================
 
@@ -275,8 +361,13 @@ function calculateSelectedCartSubtotal() {
     return getCart()
         .filter(item => item.selected !== false)
         .reduce((total, item) => {
-            return total +
-                Number(item.pricePerPax) * Number(item.pax);
+            const quantity = item.type === 'product'
+                ? Number(item.quantity)
+                : Number(item.pax);
+            const unitPrice = item.type === 'product'
+                ? Number(item.price)
+                : Number(item.pricePerPax);
+            return total + unitPrice * quantity;
         }, 0);
 }
 
@@ -359,6 +450,9 @@ function renderCartUI() {
     const allSelected = cart.every(
         item => item.selected !== false
     );
+    const selectedCount = cart.filter(
+        item => item.selected !== false
+    ).length;
 
     // Thanh chọn tất cả
     const selectAllHTML = `
@@ -369,8 +463,12 @@ function renderCartUI() {
                     data-cart-action="select-all"
                     ${allSelected ? 'checked' : ''}
                 >
-                <span>Chọn tất cả (${cart.length} gói)</span>
+                <span>Chọn tất cả (${cart.length} sản phẩm)</span>
             </label>
+            <button type="button" class="cart-remove-selected-btn"
+                data-cart-action="remove-selected" ${selectedCount ? '' : 'disabled'}>
+                Xóa sản phẩm đã chọn (${selectedCount})
+            </button>
         </div>
     `;
 
@@ -379,10 +477,12 @@ function renderCartUI() {
         const id = escapeCartHTML(item.id);
         const name = escapeCartHTML(item.name);
         const category = escapeCartHTML(item.category || '');
-        const pax = Number(item.pax) || 0;
+        const isProduct = item.type === 'product';
+        const quantity = Number(isProduct ? item.quantity : item.pax) || 0;
         const minPax = Number(item.minPax) || DEFAULT_MIN_PAX;
-        const price = Number(item.pricePerPax) || 0;
-        const itemTotal = pax * price;
+        const price = Number(isProduct ? item.price : item.pricePerPax) || 0;
+        const itemTotal = quantity * price;
+        const unit = escapeCartHTML(item.unitLabel || item.unit || 'khách');
         const isSelected = item.selected !== false;
 
         return `
@@ -402,8 +502,8 @@ function renderCartUI() {
 
                     <h4>${name}</h4>
                     <p class="cart-item-category">${category}</p>
-                    <p>${formatCartPrice(price)} / khách</p>
-                    <p>Tối thiểu: ${minPax} khách</p>
+                    <p>${formatCartPrice(price)} / ${unit}</p>
+                    <p>${isProduct ? `Số lượng: ${quantity} ${unit}` : `Tối thiểu: ${minPax} khách`}</p>
 
                 </div>
 
@@ -417,7 +517,7 @@ function renderCartUI() {
                             −
                         </button>
 
-                        <span>${pax} khách</span>
+                        <span>${quantity} ${unit}</span>
 
                         <button type="button"
                             data-cart-action="increase"
@@ -550,6 +650,7 @@ function initializeCartEvents() {
     const closeButton = document.getElementById('closeCartBtn');
     const overlay = document.getElementById('cartOverlay');
     const cartContainer = document.getElementById('cartItems');
+    const checkoutButton = document.getElementById('cartCheckoutBtn');
 
     // Mở giỏ hàng
     if (cartButton) {
@@ -567,6 +668,41 @@ function initializeCartEvents() {
     // Đóng khi bấm nền tối
     if (overlay) {
         overlay.addEventListener('click', closeCartDrawer);
+    }
+
+    if (checkoutButton) {
+        checkoutButton.addEventListener('click', function(event) {
+            const selectedItems = getCart().filter(
+                item => item.selected !== false
+            );
+
+            if (selectedItems.length === 0) {
+                event.preventDefault();
+                alert("Vui lòng chọn ít nhất một sản phẩm để tiếp tục.");
+                return;
+            }
+            if (selectedItems.length > 1) {
+                event.preventDefault();
+                alert("Bạn chỉ có thể đặt 1 gói dịch vụ trong một lần. Vui lòng chỉ chọn một gói để tiếp tục.");
+                return;
+            }
+            if (selectedItems[0].type !== 'service_package') {
+                event.preventDefault();
+                alert("Vui lòng chọn một gói dịch vụ để đặt tiệc.");
+                return;
+            }
+
+            try {
+                localStorage.setItem(
+                    "teavento_booking_cart",
+                    JSON.stringify(selectedItems)
+                );
+            } catch (error) {
+                event.preventDefault();
+                console.error('Lỗi chuyển giỏ hàng sang trang đặt tiệc:', error);
+                alert('Không thể lưu sản phẩm đã chọn. Vui lòng thử lại.');
+            }
+        });
     }
 
     // Đóng bằng phím ESC
@@ -620,6 +756,9 @@ function initializeCartEvents() {
 
             if (action === 'remove') {
                 removeFromCart(id);
+            }
+            if (action === 'remove-selected') {
+                removeSelectedFromCart();
             }
         });
     }

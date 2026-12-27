@@ -7,7 +7,7 @@
 // 01. SERVICE DATABASE
 // ==========================================
 
-const services = [
+const fallbackServices = [
     {
         
                 id: "tea-break",
@@ -175,8 +175,54 @@ const services = [
             { name: "Premium", price: 599000 },
             { name: "Luxury", price: 899000 }
         ]
+    },
+    {
+        id: "tet-bento-loc-xuan",
+        categorySlug: "lunch-box",
+        name: "Bento Lộc Xuân Văn Phòng",
+        image: "images/lunch-box.jpg",
+        description: "Hộp cơm đầu năm chia phần riêng cho từng khách, gồm cơm thơm, món mặn, rau củ, món Tết và trái cây; phù hợp buổi họp khai xuân tại văn phòng.",
+        minimum: 10,
+        leadTime: "24 giờ",
+        unit: "khách",
+        menu: [
+            "Cơm gạo thơm",
+            "Gà nướng mật ong",
+            "Rau củ theo mùa",
+            "Dưa món",
+            "Trái cây tráng miệng"
+        ],
+        packages: [
+            { name: "Basic", price: 129000, description: "Cơm gạo thơm, gà nướng mật ong, rau củ, dưa món và trái cây." },
+            { name: "Premium", price: 169000, description: "Thêm món cuốn khai vị và canh nóng theo mùa." },
+            { name: "Luxury", price: 219000, description: "Thêm món cá, món cuốn cao cấp và trái cây tuyển chọn." }
+        ]
+    },
+    {
+        id: "tet-hotpot-sum-vay",
+        categorySlug: "buffet",
+        name: "Lẩu Tết Sum Vầy",
+        image: "images/tet-hotpot.svg",
+        description: "Tiệc lẩu tại bàn với nước dùng nấu mới, thịt và rau theo mùa; tạo trải nghiệm quây quần cho gia đình hoặc nhóm đồng nghiệp đầu xuân.",
+        minimum: 10,
+        leadTime: "48 giờ",
+        unit: "khách",
+        menu: [
+            "Nước lẩu gà nấm",
+            "Thịt bò và hải sản",
+            "Nấm, rau xanh và đậu hũ",
+            "Mì và bún tươi",
+            "Trái cây tráng miệng"
+        ],
+        packages: [
+            { name: "Basic", price: 289000, description: "Nước lẩu gà nấm, thịt bò, rau xanh, nấm và mì/bún." },
+            { name: "Premium", price: 369000, description: "Thêm hải sản chọn lọc, món khai vị và tráng miệng." },
+            { name: "Luxury", price: 469000, description: "Thêm hải sản cao cấp, bò tuyển chọn và phục vụ tại bàn." }
+        ]
     }
 ];
+
+let services = [];
 
 // ==========================================
 // 02. DOM ELEMENTS
@@ -274,14 +320,35 @@ function getService(id) {
     return services.find(service => service.id === id);
 }
 
+function getPackageOptionValue(item) {
+    return item.id != null ? `id:${item.id}` : `name:${item.name}`;
+}
+
+function findServicePackage(service, packageId, packageName) {
+    if (packageId != null && String(packageId).trim()) {
+        return service.packages.find(
+            item => item.id != null && String(item.id) === String(packageId)
+        ) || null;
+    }
+
+    if (!packageName) return null;
+    const matches = service.packages.filter(item => item.name === packageName);
+    return matches.length === 1 ? matches[0] : null;
+}
+
 function getSelectedPackage() {
     const service = getService(serviceSelect.value);
 
     if (!service) return null;
 
-    return service.packages.find(
-        item => item.name === packageSelect.value
-    ) || null;
+    const selectedValue = packageSelect.value;
+    if (selectedValue.startsWith("id:")) {
+        return findServicePackage(service, selectedValue.slice(3), null);
+    }
+    if (selectedValue.startsWith("name:")) {
+        return findServicePackage(service, null, selectedValue.slice(5));
+    }
+    return null;
 }
 
 // ==========================================
@@ -290,51 +357,56 @@ function getSelectedPackage() {
 
 function renderServices(data = services) {
 
+    if (!serviceGrid || !noResults) return;
     serviceGrid.innerHTML = "";
 
     noResults.hidden = data.length !== 0;
+    if (!data.length && !noResults.textContent.trim()) {
+        noResults.textContent = "Chưa có dịch vụ khả dụng.";
+    }
 
     data.forEach(service => {
 
         const card = document.createElement("article");
 
-                card.className = "service-card";
+        const firstPackage = service.packages[0];
+        const price = firstPackage ? Number(firstPackage.price) : Number(service.pricePerGuest);
+        card.className = "service-card";
 
         card.innerHTML = `
             <div class="service-image">
-
-                <img
-                    src="${service.image}"
-                    alt="${service.name}"
-                    loading="lazy"
-                >
-
-                <span class="service-badge">
-                    TẾT 2027
-                </span>
-
+                ${service.image
+                    ? `<img src="${escapeHTML(service.image)}" alt="${escapeHTML(service.name)}" loading="lazy">`
+                    : '<div class="service-image-empty" aria-hidden="true"></div>'}
+                ${service.badge
+                    ? `<span class="service-badge">${escapeHTML(service.badge)}</span>`
+                    : ""}
             </div>
 
             <div class="service-content">
 
-                <h3>${service.name}</h3>
+                <h3>${escapeHTML(service.name)}</h3>
 
                 <p class="service-description">
-                    ${service.description}
+                    ${escapeHTML(service.description)}
                 </p>
 
                 <div class="service-minimum">
                     <i class="fa-solid fa-users"></i>
-                    Tối thiểu ${service.minimum} ${service.unit || "khách"}
+                    Tối thiểu ${Number(service.minimum) || 1} ${escapeHTML(service.unit || "khách")}
                 </div>
 
                 <div class="service-leadtime">
                     <i class="fa-solid fa-clock"></i>
-                    Đặt trước ${service.leadTime || "48 giờ"}
+                    ${service.leadTime
+                        ? `Đặt trước ${escapeHTML(service.leadTime)}`
+                        : "Thời gian đặt trước chưa cập nhật"}
                 </div>
 
                 <div class="service-price">
-                    Từ ${formatCurrency(service.packages[0].price)}/${service.unit || "khách"}
+                    ${Number.isFinite(price) && price > 0
+                        ? `Từ ${formatCurrency(price)}/${escapeHTML(service.unit || "khách")}`
+                        : "Giá chưa cập nhật"}
                 </div>
 
                 <div class="service-actions">
@@ -343,7 +415,7 @@ function renderServices(data = services) {
                         type="button"
                         class="btn btn-secondary"
                         data-action="detail"
-                        data-id="${service.id}"
+                        data-id="${escapeHTML(service.id)}"
                     >
                         Xem thực đơn
                     </button>
@@ -352,7 +424,7 @@ function renderServices(data = services) {
                         type="button"
                         class="btn btn-primary"
                         data-action="book"
-                        data-id="${service.id}"
+                        data-id="${escapeHTML(service.id)}"
                     >
                         ${service.unit === "hộp" ? "Đặt quà ngay" : "Đặt tiệc ngay"}
                     </button>
@@ -385,11 +457,11 @@ function filterServices() {
         const matchesSearch = searchableText.includes(keyword);
 
         const matchesCategory =
-            category === "all" || service.id === category;
+            category === "all" || service.categorySlug === category || service.id === category;
 
-        const price = service.packages[0].price;
+        const price = Number(service.packages[0]?.price ?? service.pricePerGuest);
 
-        let matchesPrice = true;
+        let matchesPrice = priceRange === "all" || !Number.isFinite(price);
 
         switch (priceRange) {
 
@@ -435,25 +507,26 @@ function openServiceDetail(id) {
     const service = getService(id);
 
     if (!service) return;
+    const firstPackagePrice = Number(
+        service.packages[0]?.price ?? service.pricePerGuest
+    );
 
     $("serviceDetail").innerHTML = `
 
         <div class="tet-detail-image">
-            <img
-                src="${service.image}"
-                alt="${service.name}"
-            >
-
-            <span class="tet-detail-badge">
-                TẾT COLLECTION 2027
-            </span>
+            ${service.image
+                ? `<img src="${escapeHTML(service.image)}" alt="${escapeHTML(service.name)}">`
+                : '<div class="service-image-empty" aria-hidden="true"></div>'}
+            ${service.badge
+                ? `<span class="tet-detail-badge">${escapeHTML(service.badge)}</span>`
+                : ""}
         </div>
 
         <div class="tet-detail-intro">
 
-            <h2>${service.name}</h2>
+            <h2>${escapeHTML(service.name)}</h2>
 
-            <p>${service.description}</p>
+            <p>${escapeHTML(service.description)}</p>
 
         </div>
 
@@ -464,7 +537,7 @@ function openServiceDetail(id) {
                 <i class="fa-solid fa-users"></i>
 
                 <strong>
-                    ${service.minimum} ${service.unit || "khách"}
+                    ${Number(service.minimum) || 1} ${escapeHTML(service.unit || "khách")}
                 </strong>
 
                 <span>Số lượng tối thiểu</span>
@@ -476,7 +549,9 @@ function openServiceDetail(id) {
                 <i class="fa-solid fa-clock"></i>
 
                 <strong>
-                    ${service.leadTime || "48 giờ"}
+                    ${service.leadTime
+                        ? escapeHTML(service.leadTime)
+                        : "Chưa cập nhật"}
                 </strong>
 
                 <span>Thời gian đặt trước</span>
@@ -488,7 +563,9 @@ function openServiceDetail(id) {
                 <i class="fa-solid fa-wallet"></i>
 
                 <strong>
-                    ${formatCurrency(service.packages[0].price)}
+                    ${Number.isFinite(firstPackagePrice) && firstPackagePrice > 0
+                        ? formatCurrency(firstPackagePrice)
+                        : "Chưa cập nhật"}
                 </strong>
 
                 <span>Giá từ mỗi ${service.unit || "khách"}</span>
@@ -502,12 +579,19 @@ function openServiceDetail(id) {
 </h3>
 
 <ul class="tet-menu-list">
-    ${service.menu.map(item => `
-        <li>
-            <i class="fa-solid fa-circle-check"></i>
-            <span>${item}</span>
-        </li>
-    `).join("")}
+    ${service.menu.map(item => {
+        const product = (window.teaventoHomepageData?.products || [])
+            .find((candidate) => candidate.name === item);
+        const detailUrl = product
+            ? `pages/service-detail/index.html?type=product&id=${encodeURIComponent(product.id)}`
+            : `pages/service-detail/index.html?type=service&id=${encodeURIComponent(service.id)}&menu=${encodeURIComponent(item)}`;
+        return `
+            <li>
+                <i class="fa-solid fa-circle-check"></i>
+                <a href="${detailUrl}" style="color:inherit;text-decoration:underline;text-decoration-style:dotted;">${escapeHTML(item)}</a>
+            </li>
+        `;
+    }).join("")}
 </ul>
 
 <h3 class="tet-detail-heading">
@@ -519,38 +603,35 @@ function openServiceDetail(id) {
 
     ${service.packages.map(item => `
 
-        <article class="package-card ${item.name === "Premium" ? "featured-package" : ""}">
+        <article class="package-card ${item.is_recommended ? "featured-package" : ""}">
 
-            ${item.name === "Premium" ? `
+            ${item.is_recommended ? `
                 <span class="package-badge">
                     GÓI ĐỀ XUẤT
                 </span>
             ` : ""}
 
-            <h4>${item.name}</h4>
+            <h4>${escapeHTML(item.name)}</h4>
 
             <p class="package-price">
                 ${formatCurrency(item.price)}
             </p>
 
             <p class="package-unit">
-                /${service.unit || "khách"}
+                /${escapeHTML(service.unit || "khách")}
             </p>
 
             <p class="package-description">
-                ${item.name === "Basic"
-                    ? "Tiết kiệm và tinh tế"
-                    : item.name === "Premium"
-                    ? "Cân bằng chi phí và trải nghiệm"
-                    : "Trải nghiệm ẩm thực cao cấp"}
+                ${escapeHTML(item.description || "")}
             </p>
 
                     <!-- [DEV: Thảo] Chọn gói để đặt tiệc -->
 <button
     type="button"
     class="btn btn-primary btn-full"
-    data-service="${service.id}"
-    data-package="${item.name}"
+    data-service="${escapeHTML(service.id)}"
+    data-package="${escapeHTML(item.name)}"
+    data-package-id="${item.id == null ? "" : escapeHTML(item.id)}"
 >
     Chọn gói
 </button>
@@ -559,8 +640,9 @@ function openServiceDetail(id) {
 <button
     type="button"
     class="btn btn-secondary btn-full"
-    data-cart-add="${service.id}"
-    data-package="${item.name}"
+    data-cart-add="${escapeHTML(service.id)}"
+    data-package="${escapeHTML(item.name)}"
+    data-package-id="${item.id == null ? "" : escapeHTML(item.id)}"
 >
     <i class="fa-solid fa-cart-plus"></i>
     Thêm vào giỏ hàng
@@ -572,10 +654,6 @@ function openServiceDetail(id) {
 
 </div>
 
-        <p style="margin-top:20px">
-            Giá và thực đơn mang tính minh họa
-            cho dự án học tập.
-        </p>
     `;
 
     serviceModal.showModal();
@@ -596,7 +674,7 @@ serviceGrid.addEventListener("click", event => {
     }
 
     if (button.dataset.action === "book") {
-        selectService(id, "Basic");
+        selectService(id);
     }
 });
 // ==========================================
@@ -612,6 +690,7 @@ $("serviceDetail").addEventListener("click", event => {
 
         const serviceId = cartButton.dataset.cartAdd;
         const packageName = cartButton.dataset.package;
+        const packageId = cartButton.dataset.packageId || null;
 
         const service = getService(serviceId);
 
@@ -620,9 +699,7 @@ $("serviceDetail").addEventListener("click", event => {
             return;
         }
 
-        const selectedPackage = service.packages.find(
-            item => item.name === packageName
-        );
+        const selectedPackage = findServicePackage(service, packageId, packageName);
 
         if (!selectedPackage) {
             alert("Không tìm thấy gói dịch vụ.");
@@ -630,11 +707,18 @@ $("serviceDetail").addEventListener("click", event => {
         }
 
         const packageData = {
-            id: `${service.id}-${packageName.toLowerCase()}`,
+            id: packageId == null
+                ? `service:${service.id}:package:${packageName.toLowerCase()}`
+                : `service:${service.id}:package:${packageId}`,
+            type: "service_package",
+            serviceId: service.id,
+            packageId: selectedPackage.id ?? null,
+            packageName,
             name: `${service.name} - ${packageName}`,
             pricePerPax: selectedPackage.price,
             minPax: service.minimum,
             pax: service.minimum,
+            unit: service.unit || "khách",
             category: service.name,
             image: service.image
         };
@@ -655,7 +739,8 @@ $("serviceDetail").addEventListener("click", event => {
 
     selectService(
         bookingButton.dataset.service,
-        bookingButton.dataset.package
+        bookingButton.dataset.package,
+        bookingButton.dataset.packageId || null
     );
 });
 // ==========================================
@@ -725,7 +810,7 @@ guestCount.placeholder =
 
         const option = document.createElement("option");
 
-        option.value = item.name;
+        option.value = getPackageOptionValue(item);
 
         option.textContent =
             `${item.name} - ${formatCurrency(item.price)}/${quantityUnit}`;
@@ -741,17 +826,40 @@ $("minimumGuest").textContent =
 updateSummary();
 }
 
-function selectService(id, packageName) {
+function selectService(id, packageName, packageId = null) {
 
     const service = getService(id);
 
     if (!service) return;
+    const selectedPackage = packageId != null || packageName
+        ? findServicePackage(service, packageId, packageName)
+        : service.packages[0];
+    if (!selectedPackage) {
+        showToast(
+            packageId != null || packageName
+                ? "Không tìm thấy đúng gói dịch vụ đã chọn. Vui lòng chọn lại."
+                : "Dịch vụ này chưa có gói dịch vụ khả dụng.",
+            "error"
+        );
+        return;
+    }
+    packageName = selectedPackage.name;
+
+    if (!bookingForm || !serviceSelect || !packageSelect || !guestCount) {
+        localStorage.setItem("teavento_booking_selection", JSON.stringify({
+            serviceId: service.id,
+            packageId: selectedPackage.id ?? null,
+            packageName
+        }));
+        window.location.assign("/pages/booking/index.html");
+        return;
+    }
 
     serviceSelect.value = id;
 
     populatePackages();
 
-    packageSelect.value = packageName;
+    packageSelect.value = getPackageOptionValue(selectedPackage);
 
     guestCount.value = Math.max(
         Number(guestCount.value) || 0,
@@ -765,20 +873,17 @@ function selectService(id, packageName) {
     });
 }
 
-serviceSelect.addEventListener(
-    "change",
-    populatePackages
-);
+if (serviceSelect) {
+    serviceSelect.addEventListener("change", populatePackages);
+}
 
-packageSelect.addEventListener(
-    "change",
-    updateSummary
-);
+if (packageSelect) {
+    packageSelect.addEventListener("change", updateSummary);
+}
 
-guestCount.addEventListener(
-    "input",
-    updateSummary
-);
+if (guestCount) {
+    guestCount.addEventListener("input", updateSummary);
+}
 
 // ==========================================
 // 08. PRICE CALCULATION
@@ -855,9 +960,9 @@ function updateSummary() {
 // 09. BOOKING VALIDATION
 // ==========================================
 
-eventDate.min = getToday();
+if (eventDate) eventDate.min = getToday();
 
-bookingForm.addEventListener("submit", event => {
+if (bookingForm) bookingForm.addEventListener("submit", event => {
 
     event.preventDefault();
 
@@ -1114,9 +1219,7 @@ $("confirmBooking").addEventListener("click", () => {
         "Đã lưu yêu cầu đặt tiệc mô phỏng thành công!"
     );
 
-    $("history").scrollIntoView({
-        behavior: "smooth"
-    });
+    $("history")?.scrollIntoView({ behavior: "smooth" });
 });
 
 // ==========================================
@@ -1153,6 +1256,7 @@ function saveBookings(bookings) {
 function renderBookingHistory() {
 
     const container = $("bookingHistory");
+    if (!container) return;
 
     let bookings;
 
@@ -1178,7 +1282,7 @@ function renderBookingHistory() {
 
                 <p>Bạn chưa có yêu cầu đặt tiệc nào.</p>
 
-                <a href="#booking" class="btn btn-primary">
+                <a href="pages/booking/index.html" class="btn btn-primary">
                     Đặt tiệc ngay
                 </a>
 
@@ -1337,7 +1441,8 @@ function cancelBooking(id) {
     }
 }
 
-$("bookingHistory").addEventListener("click", event => {
+const bookingHistoryContainer = $("bookingHistory");
+if (bookingHistoryContainer) bookingHistoryContainer.addEventListener("click", event => {
 
     const button = event.target.closest(
         "button[data-action]"
@@ -1360,31 +1465,52 @@ $("bookingHistory").addEventListener("click", event => {
 // 13. CONTACT FORM
 // ==========================================
 
-$("contactForm").addEventListener("submit", event => {
-
+$("contactForm").addEventListener("submit", async event => {
     event.preventDefault();
 
     const name = $("contactName").value.trim();
-
+    const email = $("contactEmail").value.trim();
     const message = $("contactMessage").value.trim();
 
-    if (!name || !message) {
-
-        showToast(
-            "Vui lòng nhập đầy đủ nội dung.",
-            "error"
-        );
-
+    if (!name || !email || !message) {
+        showToast("Vui lòng nhập đầy đủ nội dung.", "error");
         return;
     }
 
-    $("contactStatus").textContent =
-        "Đã ghi nhận thao tác gửi yêu cầu mô phỏng. "
-        + "Không có email thực tế được gửi đi.";
+    if (message.length > 300) {
+        showToast("Nội dung tư vấn không được vượt quá 300 ký tự.", "error");
+        return;
+    }
 
-    showToast("Hoàn thành yêu cầu tư vấn mô phỏng!");
+    const submitButton = event.submitter;
+    submitButton.disabled = true;
+    $("contactStatus").textContent = "Đang gửi yêu cầu...";
 
-    event.target.reset();
+    try {
+        const response = await fetch("/api/contact/consultation", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                contactName: name,
+                contactEmail: email,
+                contactMessage: message
+            })
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Không thể gửi yêu cầu tư vấn.");
+        }
+
+        $("contactStatus").textContent = result.message || "Yêu cầu tư vấn đã được gửi thành công.";
+        showToast(result.message || "Đã gửi yêu cầu tư vấn đến TEAVENTO!");
+        event.target.reset();
+    } catch (error) {
+        $("contactStatus").textContent = error.message;
+        showToast(error.message, "error");
+    } finally {
+        submitButton.disabled = false;
+    }
 });
 
 // ==========================================
@@ -1537,15 +1663,158 @@ backToTop.addEventListener("click", () => {
 // 18. INITIALIZE WEBSITE
 // ==========================================
 
-function initializeWebsite() {
+async function loadHomepageDatabase() {
+    try {
+        const servicesResponse = await fetch("/api/services", { credentials: "include" });
+        const servicesPayload = await servicesResponse.json();
+        if (!servicesResponse.ok) {
+            throw new Error(servicesPayload.error || "Không thể tải danh sách dịch vụ.");
+        }
+        const databaseServices = Array.isArray(servicesPayload.services)
+            ? servicesPayload.services
+            : [];
+        const validDatabaseServices = databaseServices.filter(service =>
+            service &&
+            service.id != null &&
+            String(service.id).trim() &&
+            typeof service.name === "string" &&
+            service.name.trim()
+        );
+        if (!validDatabaseServices.length) {
+            throw new Error("Chưa có dữ liệu dịch vụ.");
+        }
+
+        let products = [];
+        try {
+            const productsResponse = await fetch("/api/products", { credentials: "include" });
+            const productsPayload = await productsResponse.json();
+            if (!productsResponse.ok) {
+                throw new Error(productsPayload.error || "Không tải được danh sách món ăn.");
+            }
+            products = Array.isArray(productsPayload.products)
+                ? productsPayload.products
+                : [];
+        } catch (error) {
+            console.error("Homepage products:", error);
+        }
+
+        services = validDatabaseServices.map(service => {
+            const metadata = service.metadata || {};
+            const savedPackages = Array.isArray(metadata.packages)
+                ? metadata.packages.filter(item =>
+                    item &&
+                    item.id != null &&
+                    String(item.id).trim() &&
+                    typeof item.name === "string" &&
+                    item.name.trim() &&
+                    Number.isFinite(Number(item.price)) &&
+                    Number(item.price) >= 0
+                )
+                : [];
+            const actualPrice = Number(service.price_per_guest);
+            const packages = savedPackages.length
+                ? savedPackages.map(item => ({
+                    id: String(item.id),
+                    name: item.name,
+                    id: item.id ?? null,
+                    price: Number(item.price),
+                    description: item.description || "",
+                    is_recommended: item.is_recommended === true
+                }))
+                : Number.isFinite(actualPrice) && actualPrice > 0
+                ? [{
+                    name: "Tiêu chuẩn",
+                    price: actualPrice,
+                    description: ""
+                }]
+                : [];
+            return {
+                id: String(service.id),
+                categoryId: service.category_id,
+                categorySlug: service.category_slug || "",
+                categoryName: service.category_name || "",
+                name: service.name,
+                image: service.image_url || "",
+                description: service.description || "",
+                minimum: Number(service.min_guests || 1),
+                leadTime: service.lead_time_hours == null
+                    ? ""
+                    : `${Number(service.lead_time_hours)} giờ`,
+                unit: service.unit || "khách",
+                pricePerGuest: Number.isFinite(actualPrice) ? actualPrice : null,
+                badge: service.tag || metadata.badge || "",
+                menu: Array.isArray(metadata.sample_menu)
+                    ? metadata.sample_menu
+                    : [],
+                packages
+            };
+        });
+
+        const categoriesBySlug = new Map();
+        validDatabaseServices.forEach(service => {
+            if (service.category_slug && service.category_name) {
+                categoriesBySlug.set(service.category_slug, {
+                    slug: service.category_slug,
+                    name: service.category_name
+                });
+            }
+        });
+        const categories = Array.from(categoriesBySlug.values());
+        window.teaventoHomepageData = { categories, services: validDatabaseServices, products };
+        renderCategoryControls(categories);
+        return true;
+    } catch (error) {
+        services = fallbackServices;
+        window.teaventoHomepageData = {
+            categories: [],
+            services: fallbackServices,
+            products: []
+        };
+        console.warn("Homepage API unavailable; using built-in services:", error.message);
+        return false;
+    }
+}
+
+function renderCategoryControls(categories) {
+    const tabs = $("categoryTabs");
+    const filter = $("categoryFilter");
+    if (!tabs || !filter) return;
+
+    tabs.replaceChildren();
+    filter.replaceChildren();
+
+    const allTab = document.createElement("button");
+    allTab.type = "button";
+    allTab.className = "category-tab active";
+    allTab.dataset.category = "all";
+    allTab.textContent = "Tất cả";
+    tabs.appendChild(allTab);
+
+    const allOption = new Option("Tất cả danh mục", "all");
+    filter.appendChild(allOption);
+
+    categories.forEach(category => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "category-tab";
+        tab.dataset.category = category.slug;
+        tab.textContent = category.name;
+        tabs.appendChild(tab);
+        filter.appendChild(new Option(category.name, category.slug));
+    });
+}
+
+async function initializeWebsite() {
+
+    await loadHomepageDatabase();
 
     renderServices();
 
-    populateServices();
-
-    populatePackages();
-
-    updateSummary();
+    if (bookingForm) {
+        populateServices();
+        populatePackages();
+        updateSummary();
+    }
 
     renderBookingHistory();
 
@@ -1586,6 +1855,13 @@ async function initializeAccount() {
             return "Không kết nối được máy chủ. Hãy chạy `npm start` trong thư mục dự án rồi mở http://localhost:3000.";
         }
         return error.message || "Đăng nhập không thành công.";
+    }
+    function getLoginReturnPath() {
+        const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+        return [
+            "pages/booking/index.html",
+            "pages/orders/history/index.html"
+        ].includes(returnTo) ? returnTo : null;
     }
     btn.addEventListener("click", () => {
         if (!user) {
@@ -1630,6 +1906,15 @@ async function initializeAccount() {
             user = result.user;
             update();
             lf.reset();
+            const returnTo = getLoginReturnPath();
+            if (returnTo) {
+                if (user.role !== "customer") {
+                    showMessage("Chỉ tài khoản khách hàng mới được tiếp tục quy trình này.");
+                    return;
+                }
+                window.location.assign(`/${returnTo}`);
+                return;
+            }
             if (
                 user.role === "admin" &&
                 typeof user.username === "string" &&
@@ -1672,6 +1957,11 @@ async function initializeAccount() {
         }
     }
     update();
+    const returnTo = getLoginReturnPath();
+    if (returnTo && user?.role === "customer") {
+        window.location.replace(`/${returnTo}`);
+        return;
+    }
     if (new URLSearchParams(window.location.search).get("login") === "required") {
         login.hidden = false;
         showMessage("Vui lòng đăng nhập để tiếp tục.");
@@ -2029,20 +2319,15 @@ document.addEventListener("DOMContentLoaded", function () {
    TET 2027 - CATEGORY FILTER
 ================================ */
 
-document.querySelectorAll(".category-tab").forEach(tab => {
+const categoryTabs = $("categoryTabs");
+categoryTabs?.addEventListener("click", event => {
+    const tab = event.target.closest(".category-tab");
+    if (!tab) return;
 
-    tab.addEventListener("click", function () {
-
-        document.querySelectorAll(".category-tab").forEach(item => {
-            item.classList.remove("active");
-        });
-
-        this.classList.add("active");
-
-        categoryFilter.value = this.dataset.category;
-
-        filterServices();
-
+    categoryTabs.querySelectorAll(".category-tab").forEach(item => {
+        item.classList.remove("active");
     });
-
+    tab.classList.add("active");
+    categoryFilter.value = tab.dataset.category;
+    filterServices();
 });

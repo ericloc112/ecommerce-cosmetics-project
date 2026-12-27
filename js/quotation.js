@@ -1,6 +1,6 @@
 // ==========================================
 // TEAVENTO - SMART QUOTATION & PDF EXPORT
-// Cập nhật: Tối thiểu 15 khách, phí tiệc nhỏ 15-29 khách (500k), Lưu thẳng file PDF
+// Phụ thu tiệc nhỏ 15-29 khách (500k), Lưu thẳng file PDF
 // ==========================================
 "use strict";
 
@@ -91,6 +91,7 @@
     function initSmartQuotation() {
         const bookingForm = document.getElementById("bookingForm");
         const locationInput = document.getElementById("location");
+        const districtInput = document.getElementById("bookingDistrict");
         const notesInput = document.getElementById("notes");
         const serviceSelect = document.getElementById("serviceSelect");
         const packageSelect = document.getElementById("packageSelect");
@@ -99,12 +100,6 @@
         const totalPriceEl = document.getElementById("totalPrice");
 
         if (!bookingForm || !bookingSummary || !totalPriceEl) return;
-
-        // Thiết lập số lượng tối thiểu 15 khách
-        if (guestCountInput) {
-            guestCountInput.min = "15";
-            guestCountInput.placeholder = "Tối thiểu 15 khách";
-        }
 
         const quoteState = {
             districtId: "q7",
@@ -186,7 +181,7 @@
         summaryExtraRows.className = "tv-summary-extra-rows";
         summaryExtraRows.innerHTML = `
             <div class="summary-row">
-                <span>Tiền gói tiệc (Tối thiểu 15 khách)</span>
+                <span>Tiền gói tiệc</span>
                 <strong id="tvSummaryBase">0 ₫</strong>
             </div>
             <div class="summary-row" id="tvSmallPartyRow">
@@ -216,7 +211,7 @@
         const hotlineBox = document.createElement("div");
         hotlineBox.className = "tv-hotline-note";
         hotlineBox.innerHTML = `
-            * Báo giá này là căn bản tổng chi phí dự kiến (áp dụng tối thiểu 15 khách). Quý khách có yêu cầu gì thêm vui lòng liên hệ số Hotline tư vấn:
+            * Báo giá này là căn bản tổng chi phí dự kiến theo số khách tối thiểu của gói. Quý khách có yêu cầu gì thêm vui lòng liên hệ số Hotline tư vấn:
             <a href="tel:0923123456">0923 123 456</a>
         `;
 
@@ -285,7 +280,7 @@
         `;
         document.body.appendChild(quoteBackdrop);
 
-        // 4. Hàm tính toán chi phí (Quy tắc: Tối thiểu 15 khách, 15 - 29 khách phụ thu 500k)
+        // 4. Hàm tính toán chi phí (phụ thu tiệc nhỏ 15-29 khách)
         function calculateFullQuote() {
             let selectedService = null;
             let selectedPkg = null;
@@ -294,21 +289,48 @@
                 selectedPkg = selectedService?.packages.find(p => p.name === packageSelect?.value) || null;
             }
 
-            const isMiniSet = serviceSelect?.value === "mini-set-setup";
+            const cartItems = Array.isArray(window.teaventoBookingQuoteItems)
+                ? window.teaventoBookingQuoteItems
+                : [];
+            const packageCartItems = cartItems.filter(
+                item => item.type === "service_package"
+            );
+            const hasCartPackages = packageCartItems.length > 0;
+            const isMiniSet = serviceSelect?.value === "mini-set-setup" ||
+                (selectedService && selectedService.unit !== "khách") ||
+                (hasCartPackages && packageCartItems.some(item => item.unit !== "khách"));
             let rawGuests = parseInt(guestCountInput?.value, 10) || 0;
-            const guests = isMiniSet
+            if (guestCountInput && selectedService && !hasCartPackages) {
+                guestCountInput.min = String(selectedService.minimum || 1);
+                guestCountInput.placeholder =
+                    `Tối thiểu ${selectedService.minimum || 1} ${selectedService.unit || "khách"}`;
+            }
+            const guests = hasCartPackages
+                ? packageCartItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
+                : isMiniSet
                 ? Math.max(1, rawGuests || 1)
-                : (rawGuests > 0 ? Math.max(15, rawGuests) : 0);
+                : (rawGuests > 0 ? rawGuests : 0);
 
             const unitPrice = selectedPkg ? selectedPkg.price : 0;
-            const baseTotal = unitPrice * guests;
+            const cartProductsTotal = cartItems
+                .filter(item => item.type === "product")
+                .reduce((sum, item) => sum + Number(item.total || 0), 0);
+            const hasPricedItems = hasCartPackages ||
+                cartItems.some(item => item.type === "product") ||
+                Boolean(selectedPkg && guests);
+            const baseTotal = cartProductsTotal + (hasCartPackages
+                ? packageCartItems.reduce((sum, item) => sum + Number(item.total || 0), 0)
+                : unitPrice * guests);
 
             // Phí dịch vụ tiệc nhóm nhỏ: Từ 15 đến dưới 30 khách = 500.000đ (Mini Set tự set up không tính phí này)
-            const smallPartyFee = (!isMiniSet && guests >= 15 && guests < 30) ? 500000 : 0;
+            const smallPartyFee = (hasPricedItems && !isMiniSet && guests >= 15 && guests < 30) ? 500000 : 0;
 
             // Phí vận chuyển theo Quận
             const district = hcmDistricts.find(d => d.id === quoteState.districtId) || hcmDistricts[0];
-            const shippingFee = district.fee;
+            const shippingFee = hasPricedItems ? district.fee : 0;
+            if (districtInput) {
+                districtInput.value = district.name.split("(")[0].trim();
+            }
 
             // Tiền dịch vụ thêm
             let addonsTotal = 0;
@@ -327,7 +349,11 @@
                 }
             });
 
-            const subTotal = baseTotal + smallPartyFee + shippingFee + addonsTotal;
+            if (!hasPricedItems) {
+                activeAddons.length = 0;
+            }
+            const calculatedAddonsTotal = hasPricedItems ? addonsTotal : 0;
+            const subTotal = baseTotal + smallPartyFee + shippingFee + calculatedAddonsTotal;
             const vatAmount = quoteState.includeVat ? Math.round(subTotal * 0.08) : 0;
             const grandTotal = subTotal + vatAmount;
 
@@ -346,14 +372,14 @@
 
             document.getElementById("tvSummaryDistrictName").textContent = district.name.split("(")[0].trim();
             document.getElementById("tvSummaryShipping").textContent = formatVND(shippingFee);
-            document.getElementById("tvSummaryAddons").textContent = formatVND(addonsTotal);
+            document.getElementById("tvSummaryAddons").textContent = formatVND(calculatedAddonsTotal);
             document.getElementById("tvSummaryVat").textContent = quoteState.includeVat
                 ? formatVND(vatAmount)
                 : "0 ₫ (Không xuất VAT)";
 
             totalPriceEl.textContent = formatVND(grandTotal);
 
-            return {
+            const quote = {
                 selectedService,
                 selectedPkg,
                 guests,
@@ -363,19 +389,27 @@
                 district,
                 shippingFee,
                 activeAddons,
-                addonsTotal,
+                addonsTotal: calculatedAddonsTotal,
                 subTotal,
                 vatAmount,
-                grandTotal
+                grandTotal,
+                cartItems
             };
+            window.teaventoQuoteCalculation = quote;
+            document.dispatchEvent(new CustomEvent("teaventoQuoteUpdated", {
+                detail: quote
+            }));
+            return quote;
         }
 
-        // Ép tối thiểu 15 khách khi người dùng rời khỏi ô nhập số khách
+        // Giữ số lượng theo mức tối thiểu riêng của dịch vụ.
         if (guestCountInput) {
             guestCountInput.addEventListener("blur", () => {
                 const val = parseInt(guestCountInput.value, 10) || 0;
-                if (val > 0 && val < 15) {
-                    guestCountInput.value = "15";
+                const service = services?.find(item => item.id === serviceSelect?.value);
+                const minimum = Number(service?.minimum || 1);
+                if (val > 0 && val < minimum) {
+                    guestCountInput.value = String(minimum);
                 }
                 calculateFullQuote();
             });
@@ -390,6 +424,7 @@
             }
             calculateFullQuote();
         });
+        document.addEventListener("teaventoBookingItemsUpdated", calculateFullQuote);
 
         addonsBox.addEventListener("click", event => {
             const btn = event.target.closest("button[data-addon]");
@@ -413,7 +448,6 @@
         [serviceSelect, packageSelect, guestCountInput].forEach(el => {
             if (!el) return;
             el.addEventListener("change", () => {
-                if (guestCountInput) guestCountInput.min = "15";
                 setTimeout(calculateFullQuote, 10);
             });
             el.addEventListener("input", () => setTimeout(calculateFullQuote, 10));
@@ -423,9 +457,11 @@
             if (event.target.closest("button[data-action='book'], button[data-service]")) {
                 setTimeout(() => {
                     if (guestCountInput) {
-                        guestCountInput.min = "15";
+                        const service = services?.find(item => item.id === serviceSelect?.value);
+                        const minimum = Number(service?.minimum || 1);
+                        guestCountInput.min = String(minimum);
                         const cur = parseInt(guestCountInput.value, 10) || 0;
-                        if (cur > 0 && cur < 15) guestCountInput.value = "15";
+                        if (cur > 0 && cur < minimum) guestCountInput.value = String(minimum);
                     }
                     calculateFullQuote();
                 }, 30);
@@ -464,15 +500,31 @@
             const rows = [];
             let idx = 1;
 
-            rows.push(`
-                <tr>
-                    <td>${idx++}</td>
-                    <td>${data.selectedService ? `${data.selectedService.name} (Gói ${data.selectedPkg?.name || "Basic"})` : "Gói tiệc TEAVENTO (Tối thiểu 15 khách)"}</td>
-                    <td class="num">${formatVND(data.unitPrice)}</td>
-                    <td class="num">${data.guests} ${data.selectedService?.unit || "khách"}</td>
-                    <td class="num"><strong>${formatVND(data.baseTotal)}</strong></td>
-                </tr>
-            `);
+            if (data.cartItems.length) {
+                data.cartItems.forEach(item => {
+                    rows.push(`
+                        <tr>
+                            <td>${idx++}</td>
+                            <td>${item.type === "product"
+                                ? `Món lẻ — ${item.name}`
+                                : `${item.serviceName} (Gói ${item.packageName})`}</td>
+                            <td class="num">${formatVND(item.unitPrice)}</td>
+                            <td class="num">${item.quantity} ${item.unit || "khách"}</td>
+                            <td class="num"><strong>${formatVND(item.total)}</strong></td>
+                        </tr>
+                    `);
+                });
+            } else {
+                rows.push(`
+                    <tr>
+                        <td>${idx++}</td>
+                        <td>${data.selectedService ? `${data.selectedService.name} (Gói ${data.selectedPkg?.name || "Basic"})` : "Gói tiệc TEAVENTO (Tối thiểu 15 khách)"}</td>
+                        <td class="num">${formatVND(data.unitPrice)}</td>
+                        <td class="num">${data.guests} ${data.selectedService?.unit || "khách"}</td>
+                        <td class="num"><strong>${formatVND(data.baseTotal)}</strong></td>
+                    </tr>
+                `);
+            }
 
             if (data.smallPartyFee > 0) {
                 rows.push(`
