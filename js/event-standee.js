@@ -175,7 +175,7 @@
     // 2. BANNER TRÊN TRANG CHỦ + NÚT MỞ STUDIO
     // ==========================================
     function injectPromoBanner() {
-        const bookingSection = document.querySelector(".booking-process");
+        const bookingSection = document.getElementById("booking");
         if (!bookingSection || document.getElementById("teaventoStandeePromo")) return;
 
         if (!document.getElementById("teaventoPromoStyles")) {

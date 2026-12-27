@@ -1,38 +1,380 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Bắt đầu đặt tiệc TEAVENTO cho sự kiện của bạn.">
+    <meta name="description" content="Đặt tiệc trực tuyến cùng TEAVENTO.">
     <base href="../../">
+
     <title>Đặt tiệc | TEAVENTO</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/quotation.css">
 </head>
+
 <body>
-    <header class="header"><div class="container header-content">
-        <a href="index.html" class="logo"><i class="fa-solid fa-mug-hot"></i><div><h1>TEAVENTO</h1><span>ELEVATE EVERY EVENT</span></div></a>
-        <nav class="navigation" id="navigation">
-            <a href="index.html">Trang chủ</a><a href="pages/about/index.html">Giới thiệu</a><a href="pages/services/index.html">Dịch vụ</a><a href="pages/products/index.html">Danh mục sản phẩm</a><a href="pages/booking/index.html" aria-current="page">Đặt tiệc</a><a href="pages/orders/history/index.html">Lịch sử đặt tiệc</a><a href="pages/contact/index.html">Liên hệ</a>
-        </nav>
-        <div class="header-actions"><a href="index.html#booking" class="btn btn-primary">Mở biểu mẫu đặt tiệc</a><button type="button" class="menu-toggle" id="menuToggle" aria-label="Mở menu" aria-controls="navigation" aria-expanded="false"><i class="fa-solid fa-bars"></i></button></div>
-    </div></header>
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="container header-content">
+
+            <a href="index.html" class="logo">
+                <i class="fa-solid fa-mug-hot"></i>
+                <div>
+                    <h1>TEAVENTO</h1>
+                    <span>ELEVATE EVERY EVENT</span>
+                </div>
+            </a>
+
+            <nav class="navigation" id="navigation">
+                <a href="index.html">Trang chủ</a>
+                <a href="pages/about/index.html">Giới thiệu</a>
+                <a href="pages/services/index.html">Dịch vụ</a>
+                <a href="pages/orders/history/index.html">Lịch sử đặt tiệc</a>
+                <a href="pages/contact/index.html">Liên hệ</a>
+            </nav>
+
+            <div class="header-actions">
+                <a href="#booking" class="btn btn-primary">
+                    Đặt tiệc ngay
+                </a>
+
+                <button
+                    type="button"
+                    class="menu-toggle"
+                    id="menuToggle"
+                    aria-label="Mở menu"
+                    aria-controls="navigation"
+                    aria-expanded="false">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+
+        </div>
+    </header>
+
+
+    <!-- MAIN -->
     <main>
-        <section class="section">
+
+        <!-- BOOKING FORM -->
+        <section class="section booking" id="booking">
+
             <div class="container">
+
                 <div class="section-heading">
                     <span class="section-label">BOOK YOUR EVENT</span>
-                    <h2>Đặt tiệc cùng TEAVENTO</h2>
-                    <p>Chọn gói tiệc, số lượng khách và thông tin sự kiện. Biểu mẫu mô phỏng hiện tại được giữ trên trang chủ; trang này là điểm vào riêng để sau này kết nối quy trình đặt tiệc với backend.</p>
-                    <a href="index.html#booking" class="btn btn-primary">Tiếp tục đến biểu mẫu</a>
+
+                    <h2>
+                        Đặt tiệc trực tuyến
+                    </h2>
+
+                    <p>
+                        Lựa chọn dịch vụ và dự trù ngân sách
+                        cho sự kiện của bạn.
+                    </p>
                 </div>
+
+
+                <div class="booking-layout">
+
+                    <!-- BOOKING INFORMATION -->
+                    <form id="bookingForm" class="booking-form">
+
+                        <h3>
+                            <i class="fa-solid fa-user"></i>
+                            Thông tin khách hàng
+                        </h3>
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="fullName">Họ và tên *</label>
+
+                                <input
+                                    type="text"
+                                    id="fullName"
+                                    name="fullName"
+                                    placeholder="Nhập họ và tên"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="company">Tên doanh nghiệp</label>
+
+                                <input
+                                    type="text"
+                                    id="company"
+                                    name="company"
+                                    placeholder="Tên công ty">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="phone">Số điện thoại *</label>
+
+                                <input
+                                    type="tel"
+                                    id="phone"
+                                    name="phone"
+                                    pattern="0[0-9]{9}"
+                                    placeholder="Nhập 10 chữ số"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email">Email *</label>
+
+                                <input
+                                    type="email"
+                                    id="email"
+                                    name="email"
+                                    autocomplete="email"
+                                    placeholder="example@email.com"
+                                    required>
+                            </div>
+
+                        </div>
+
+
+                        <h3>
+                            <i class="fa-solid fa-calendar-days"></i>
+                            Thông tin sự kiện
+                        </h3>
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="serviceSelect">
+                                    Loại dịch vụ *
+                                </label>
+
+                                <select
+                                    id="serviceSelect"
+                                    name="service"
+                                    required>
+
+                                    <option value="">
+                                        -- Chọn dịch vụ --
+                                    </option>
+
+                                </select>
+                            </div>
+
+
+                            <div class="form-group">
+                                <label for="packageSelect">
+                                    Gói dịch vụ *
+                                </label>
+
+                                <select
+                                    id="packageSelect"
+                                    name="package"
+                                    required>
+
+                                    <option value="">
+                                        -- Chọn gói tiệc --
+                                    </option>
+
+                                </select>
+                            </div>
+
+
+                            <div class="form-group">
+                                <label for="eventDate">
+                                    Ngày tổ chức *
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="eventDate"
+                                    name="eventDate"
+                                    required>
+                            </div>
+
+
+                            <div class="form-group">
+                                <label for="eventTime">
+                                    Giờ tổ chức *
+                                </label>
+
+                                <input
+                                    type="time"
+                                    id="eventTime"
+                                    name="eventTime"
+                                    required>
+                            </div>
+
+
+                            <div class="form-group">
+                                <label for="location">
+                                    Địa điểm tổ chức *
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="location"
+                                    name="location"
+                                    placeholder="Nhập địa điểm tổ chức"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="bookingDistrict">Quận / Huyện *</label>
+                                <input
+                                    type="text"
+                                    id="bookingDistrict"
+                                    name="district"
+                                    value="Quận 7"
+                                    readonly
+                                    required>
+                            </div>
+
+
+                            <div class="form-group full-width">
+                                <label for="guestCount" id="quantityLabel">
+                                    Số lượng khách *
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="guestCount"
+                                    name="guestCount"
+                                    min="1"
+                                    step="1"
+                                    placeholder="Nhập số lượng"
+                                    required>
+
+                                <small id="minimumGuest">
+                                    Vui lòng chọn gói dịch vụ.
+                                </small>
+                            </div>
+
+
+                            <div class="form-group full-width">
+                                <label for="notes">
+                                    Yêu cầu bổ sung
+                                </label>
+
+                                <textarea
+                                    id="notes"
+                                    name="notes"
+                                    rows="4"
+                                    placeholder="Ghi chú về thực đơn, trang trí hoặc yêu cầu đặc biệt..."></textarea>
+                            </div>
+
+                        </div>
+
+                        <section id="packageSteps" class="booking-package-steps" hidden>
+                            <div class="booking-package-step-heading">
+                                <span class="section-label">THÔNG TIN TỪNG GÓI</span>
+                                <strong id="packageStepIndicator"></strong>
+                            </div>
+                            <div id="packageStepContent"></div>
+                            <div class="booking-package-step-actions">
+                                <button type="button" class="btn btn-secondary" id="previousPackageStep">Quay lại</button>
+                                <button type="button" class="btn btn-primary" id="nextPackageStep">Tiếp tục</button>
+                            </div>
+                        </section>
+
+                        <p class="demo-notice">
+                            Đây là website phục vụ học tập.
+                            Vui lòng chỉ nhập thông tin giả lập.
+                        </p>
+
+
+                        <button
+                            type="submit"
+                            class="btn btn-primary btn-full">
+
+                            <i class="fa-solid fa-clipboard-check"></i>
+                            Xác nhận đặt tiệc
+
+                        </button>
+                        <p id="bookingSubmitMessage" role="status" aria-live="polite" hidden></p>
+
+                    </form>
+
+
+                    <!-- PRICE SUMMARY -->
+                    <aside class="booking-summary">
+
+                        <h3>Chi phí dự kiến</h3>
+
+                        <div class="summary-row">
+                            <span>Dịch vụ</span>
+                            <strong id="summaryService">
+                                Chưa chọn
+                            </strong>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Gói tiệc</span>
+                            <strong id="summaryPackage">
+                                Chưa chọn
+                            </strong>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Đơn giá</span>
+                            <strong id="summaryPrice">0đ</strong>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Số lượng khách</span>
+                            <strong id="summaryGuests">0</strong>
+                        </div>
+
+                        <div class="booking-cart-summary" id="bookingCartSummary" hidden>
+                            <h3>Các sản phẩm đã chọn</h3>
+                            <div id="bookingCartItems"></div>
+                        </div>
+
+                        <hr>
+
+                        <div class="summary-total">
+                            <span>Tổng chi phí</span>
+                            <strong id="totalPrice">0đ</strong>
+                        </div>
+
+                        <p class="summary-note">
+                            * Chi phí mang tính tham khảo,
+                            chưa bao gồm các khoản phát sinh
+                            ngoài gói dịch vụ.
+                        </p>
+
+                    </aside>
+
+                </div>
+
             </div>
+
         </section>
+
     </main>
-    <footer class="footer"><div class="container footer-bottom"><p>© 2027 TEAVENTO. All rights reserved.</p><a href="index.html">Về trang chủ</a></div></footer>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container footer-bottom">
+            <p>© 2027 TEAVENTO. All rights reserved.</p>
+            <a href="index.html">Về trang chủ</a>
+        </div>
+    </footer>
+
+
+    <!-- SCRIPTS -->
     <script src="js/navigation.js" defer></script>
+    <script src="js/booking-page.js" defer></script>
+    <script src="js/quotation.js" defer></script>
+    <script src="js/voucher.js" defer></script>
+    <script src="js/payment.js" defer></script>
+
 </body>
 </html>

@@ -150,18 +150,26 @@ function addToCart(product, quantity) {
     cart = [];
   }
 
-  const existing = cart.find((entry) => String(entry.id) === String(product.id));
+  const existing = cart.find((entry) =>
+    (entry.type === "product" ||
+      (!entry.type && entry.price != null && entry.quantity != null)) &&
+    String(entry.id) === String(product.id)
+  );
   if (existing) {
     existing.quantity = Number(existing.quantity || 0) + quantity;
   } else {
     cart.push({
       id: product.id,
+      type: "product",
+      productId: product.id,
       code: product.code,
       name: product.name,
+      category: product.category,
       price: product.price,
       imageUrl: product.imageUrl || "",
       unitLabel: product.unitLabel,
-      quantity
+      quantity,
+      selected: true
     });
   }
 

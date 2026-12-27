@@ -967,6 +967,16 @@ a:focus-visible {
     color: #198754;
 }
 
+.status-assigned {
+    background: #E8F0FE;
+    color: #1A56DB;
+}
+
+.status-completed {
+    background: #E7F4EC;
+    color: #198754;
+}
+
 .status-cancelled {
     background: #FDE8E8;
     color: #B02A37;
@@ -3282,6 +3292,19 @@ a:focus-visible {
     border-bottom: 1px solid #eadbc1;
 }
 
+.booking-summary .summary-row span {
+    flex: 0 0 42%;
+    color: #555555;
+    font-weight: 600;
+}
+
+.booking-summary .summary-row strong {
+    max-width: 58%;
+    color: #850d23;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
 .booking-summary .summary-total {
     margin-top: 20px;
     padding: 20px;
@@ -4390,5 +4413,170 @@ body.cart-open {
 
     .cart-item-controls {
         align-items: flex-start;
+    }
+}
+/* [DEV: Thảo] Nhiều gói tiệc trong trang đặt tiệc */
+.booking-cart-summary {
+    margin: 20px 0;
+    padding: 18px;
+    border: 1px solid #e5d5bd;
+    border-radius: 12px;
+    background: #fffaf2;
+}
+
+.booking-cart-summary h3 {
+    margin-bottom: 14px;
+}
+
+.booking-cart-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid #eadfce;
+}
+
+.booking-cart-row p {
+    margin: 5px 0;
+}
+
+.booking-cart-row small {
+    color: #666;
+}
+
+.booking-cart-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    font-size: 1.05rem;
+}
+
+.cart-select-all {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.cart-select-all label,
+.cart-item-selection {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.cart-remove-selected-btn {
+    padding: 8px 12px;
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    background: var(--white);
+    color: var(--danger);
+    cursor: pointer;
+}
+
+.cart-remove-selected-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.order-history-items {
+    display: grid;
+    gap: 10px;
+    margin: 16px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.order-history-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--background);
+}
+
+.order-history-item > div {
+    display: grid;
+    gap: 4px;
+}
+
+.order-history-item small {
+    color: var(--muted);
+}
+
+.order-history-total {
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.booking-package-steps {
+    margin: 20px 0;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+}
+
+.booking-package-step-heading,
+.booking-package-step-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.booking-package-step-card {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0;
+    padding: 16px;
+    border-radius: 8px;
+    background: var(--white);
+}
+
+.booking-package-step-card label {
+    font-weight: 600;
+}
+
+.booking-package-event-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.booking-package-event-fields {
+    display: grid;
+    gap: 8px;
+}
+
+.booking-package-event-fields[hidden] {
+    display: none;
+}
+
+.service-image-empty {
+    min-height: 180px;
+    background: var(--background);
+}
+
+@media (max-width: 576px) {
+    .booking-package-step-heading,
+    .booking-package-step-actions,
+    .order-history-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .booking-package-step-actions .btn {
+        width: 100%;
     }
 }

@@ -1348,6 +1348,463 @@ async function startServer() {
     return res.json({ success: true, user })
   })
 
+  const bookingDistricts = {
+    q7: { name: 'Quận 7', fee: 300000 },
+    q4: { name: 'Quận 4', fee: 350000 },
+    q1: { name: 'Quận 1', fee: 350000 },
+    q8: { name: 'Quận 8', fee: 350000 },
+    nhabe: { name: 'Huyện Nhà Bè', fee: 350000 },
+    q3: { name: 'Quận 3', fee: 400000 },
+    q5: { name: 'Quận 5', fee: 400000 },
+    q10: { name: 'Quận 10', fee: 400000 },
+    q11: { name: 'Quận 11', fee: 400000 },
+    binhthanh: { name: 'Quận Bình Thạnh', fee: 400000 },
+    phunhuan: { name: 'Quận Phú Nhuận', fee: 400000 },
+    tanbinh: { name: 'Quận Tân Bình', fee: 400000 },
+    thuduc: { name: 'TP. Thủ Đức', fee: 420000 },
+    q6: { name: 'Quận 6', fee: 450000 },
+    tanphu: { name: 'Quận Tân Phú', fee: 450000 },
+    govap: { name: 'Quận Gò Vấp', fee: 450000 },
+    binhtan: { name: 'Quận Bình Tân', fee: 500000 },
+    q12: { name: 'Quận 12', fee: 500000 },
+    binhchanh: { name: 'Huyện Bình Chánh', fee: 500000 },
+    hocmon: { name: 'Huyện Hóc Môn', fee: 500000 },
+    cuchi: { name: 'Huyện Củ Chi', fee: 500000 },
+    cangio: { name: 'Huyện Cần Giờ', fee: 500000 }
+  }
+  const bookingAddons = {
+    staff: { name: 'Nhân sự trực tiệc tại chỗ', price: 100000, max: 12 },
+    flower: { name: 'Bình hoa tươi trang trí bàn tiệc', price: 100000, max: 20 },
+    vipSet: { name: 'Bộ khay kệ tầng & ấm tách sứ VIP', price: 150000, max: 10 },
+    standee: { name: 'Bảng tên sự kiện / Menu để bàn in màu', price: 80000, max: 10 }
+  }
+
+  app.post('/api/orders', requireCustomer, async (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {}
+    const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : ''
+    const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
+    const company = typeof body.company === 'string' ? body.company.trim() : ''
+    const eventDate = typeof body.eventDate === 'string' ? body.eventDate.trim() : ''
+    const setupTimeSlot = typeof body.setupTimeSlot === 'string' ? body.setupTimeSlot.trim() : ''
+    const eventAddress = typeof body.eventAddress === 'string' ? body.eventAddress.trim() : ''
+    const notes = typeof body.notes === 'string' ? body.notes.trim() : ''
+    const district = typeof body.districtId === 'string' &&
+      Object.prototype.hasOwnProperty.call(bookingDistricts, body.districtId)
+      ? bookingDistricts[body.districtId]
+      : null
+
+    if (!fullName || fullName.length > 150 || !/^0\d{9}$/.test(phone) ||
+      company.length > 150 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) ||
+      !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(setupTimeSlot) ||
+      !eventAddress || eventAddress.length > 500 || !district || notes.length > 2000) {
+      return res.status(400).json({ error: 'Thông tin khách hàng hoặc sự kiện không hợp lệ.' })
+    }
+
+    const eventDateCheck = new Date(`${eventDate}T00:00:00Z`)
+    if (!Number.isFinite(eventDateCheck.getTime()) || eventDateCheck.toISOString().slice(0, 10) !== eventDate) {
+      return res.status(400).json({ error: 'Ngày tổ chức không hợp lệ.' })
+    }
+
+    if (!Array.isArray(body.items) || body.items.length !== 1) {
+      return res.status(400).json({
+        error: 'Bạn chỉ có thể đặt 1 gói dịch vụ trong một lần. Vui lòng chỉ chọn một gói để tiếp tục.'
+      })
+    }
+
+    const requestedItems = []
+    for (const item of body.items) {
+      if (item?.type === 'service_package') {
+        const serviceId = parseRecordId(item.serviceId)
+        const packageId = item.packageId == null || item.packageId === ''
+          ? null
+          : parseRecordId(item.packageId)
+        const packageName = typeof item.packageName === 'string' ? item.packageName.trim() : ''
+        const quantity = Number(item.quantity)
+        const packageNotes = typeof item.packageNotes === 'string' ? item.packageNotes.trim() : ''
+        const rawEventOverride = item.eventOverride
+        if (!serviceId || (item.packageId != null && item.packageId !== '' && !packageId) ||
+          !packageName || packageName.length > 80 ||
+          (!packageId && packageName !== 'Tiêu chuẩn') ||
+          !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 ||
+          packageNotes.length > 1000 ||
+          (item.packageNotes != null && typeof item.packageNotes !== 'string')) {
+          return res.status(400).json({ error: 'Thông tin gói tiệc hoặc số khách không hợp lệ.' })
+        }
+        let eventOverride = null
+        if (rawEventOverride != null) {
+          const overrideDistrictId = typeof rawEventOverride.districtId === 'string'
+            ? rawEventOverride.districtId
+            : ''
+          const overrideDistrict = Object.prototype.hasOwnProperty.call(bookingDistricts, overrideDistrictId)
+            ? bookingDistricts[overrideDistrictId]
+            : null
+          const overrideDate = typeof rawEventOverride.eventDate === 'string'
+            ? rawEventOverride.eventDate.trim()
+            : ''
+          const overrideTime = typeof rawEventOverride.setupTimeSlot === 'string'
+            ? rawEventOverride.setupTimeSlot.trim()
+            : ''
+          const overrideAddress = typeof rawEventOverride.eventAddress === 'string'
+            ? rawEventOverride.eventAddress.trim()
+            : ''
+          const overrideDateCheck = new Date(`${overrideDate}T00:00:00Z`)
+          if (!overrideDistrict || !/^\d{4}-\d{2}-\d{2}$/.test(overrideDate) ||
+            !Number.isFinite(overrideDateCheck.getTime()) ||
+            overrideDateCheck.toISOString().slice(0, 10) !== overrideDate ||
+            !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(overrideTime) ||
+            !overrideAddress || overrideAddress.length > 500) {
+            return res.status(400).json({ error: 'Thông tin sự kiện riêng của gói không hợp lệ.' })
+          }
+          eventOverride = {
+            event_date: overrideDate,
+            setup_time_slot: overrideTime,
+            event_address: overrideAddress,
+            district: overrideDistrict.name,
+            district_id: overrideDistrictId
+          }
+        }
+        requestedItems.push({
+          type: 'service_package',
+          serviceId,
+          packageId,
+          packageName,
+          quantity,
+          packageNotes,
+          eventOverride
+        })
+      } else if (item?.type === 'product') {
+        const productId = parseRecordId(item.productId)
+        const quantity = Number(item.quantity)
+        if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000) {
+          return res.status(400).json({ error: 'Thông tin món lẻ hoặc số lượng không hợp lệ.' })
+        }
+        requestedItems.push({ type: 'product', productId, quantity })
+      } else {
+        return res.status(400).json({ error: 'Loại sản phẩm đặt tiệc không hợp lệ.' })
+      }
+    }
+
+    const packageItems = requestedItems.filter(item => item.type === 'service_package')
+    if (requestedItems.length !== 1 || packageItems.length !== 1) {
+      return res.status(400).json({
+        error: 'Bạn chỉ có thể đặt 1 gói dịch vụ trong một lần. Vui lòng chỉ chọn một gói để tiếp tục.'
+      })
+    }
+
+    const serviceIds = [...new Set(packageItems.map(item => item.serviceId))]
+    const productIds = [...new Set(
+      requestedItems.filter(item => item.type === 'product').map(item => item.productId)
+    )]
+    const [servicesResult, packagesResult, productsResult] = await Promise.all([
+      supabase.from('services')
+        .select('id, name, price_per_guest, min_guests, unit, lead_time_hours')
+        .in('id', serviceIds),
+      supabase.from('service_packages')
+        .select('id, service_id, package_name, price')
+        .in('service_id', serviceIds),
+      productIds.length
+        ? supabase.from('products')
+          .select('id, name, category, price, is_active')
+          .in('id', productIds)
+          .eq('is_active', true)
+        : Promise.resolve({ data: [], error: null })
+    ])
+
+    if (servicesResult.error || packagesResult.error || productsResult.error) {
+      console.error('Order price lookup failed:', {
+        services: servicesResult.error?.message,
+        packages: packagesResult.error?.message,
+        products: productsResult.error?.message
+      })
+      return res.status(500).json({ error: 'Không thể xác thực giá đặt tiệc lúc này.' })
+    }
+
+    const servicesById = new Map((servicesResult.data || []).map(service => [String(service.id), service]))
+    const productsById = new Map((productsResult.data || []).map(product => [String(product.id), product]))
+    const orderItems = []
+    let guestCount = 0
+    let packageSubtotal = 0
+    let productSubtotal = 0
+    let leadTimeHours = 24
+    const packageUnits = []
+
+    for (const item of requestedItems) {
+      if (item.type === 'service_package') {
+        const service = servicesById.get(String(item.serviceId))
+        if (!service) return res.status(400).json({ error: 'Dịch vụ trong giỏ hàng không còn tồn tại.' })
+        if (item.quantity < Number(service.min_guests || 1)) {
+          return res.status(400).json({
+            error: `${service.name} yêu cầu tối thiểu ${Number(service.min_guests || 1)} ${service.unit || 'khách'}.`
+          })
+        }
+
+        const packageRecord = (packagesResult.data || []).find(pkg =>
+          String(pkg.service_id) === String(service.id) &&
+          (item.packageId
+            ? String(pkg.id) === String(item.packageId)
+            : pkg.package_name === item.packageName)
+        )
+        if (item.packageId && (!packageRecord || packageRecord.package_name !== item.packageName)) {
+          return res.status(400).json({ error: 'Gói dịch vụ đã chọn không còn hợp lệ. Vui lòng chọn lại.' })
+        }
+        if (!item.packageId && packageRecord) {
+          return res.status(400).json({ error: 'Vui lòng chọn lại gói dịch vụ để xác thực mã gói.' })
+        }
+        const isDefaultPackage = item.packageName === 'Tiêu chuẩn' && !packageRecord
+        const unitPrice = Number(packageRecord?.price ?? (isDefaultPackage ? service.price_per_guest : NaN))
+        const lineTotal = unitPrice * item.quantity
+        if (!Number.isSafeInteger(unitPrice) || unitPrice < 0 ||
+          !Number.isSafeInteger(lineTotal) || lineTotal < 0) {
+          return res.status(400).json({ error: `Không tìm thấy giá hợp lệ cho gói ${item.packageName}.` })
+        }
+        const itemEvent = item.eventOverride || {
+          event_date: eventDate,
+          setup_time_slot: setupTimeSlot,
+          event_address: eventAddress,
+          district: district.name
+        }
+        const itemLeadTimeHours = Math.max(24, Number(service.lead_time_hours || 24))
+        const itemSetupDateTime = Date.parse(
+          `${itemEvent.event_date}T${itemEvent.setup_time_slot}:00+07:00`
+        )
+        if (!Number.isFinite(itemSetupDateTime) ||
+          itemSetupDateTime < Date.now() + itemLeadTimeHours * 60 * 60 * 1000) {
+          return res.status(400).json({
+            error: `Thời gian tổ chức của gói ${item.packageName} cần đặt trước tối thiểu ${itemLeadTimeHours} giờ.`
+          })
+        }
+
+        orderItems.push({
+          service_id: service.id,
+          service_name: service.name,
+          package_name: packageRecord?.package_name || item.packageName,
+          quantity: item.quantity,
+          unit_price: unitPrice,
+          customization: {
+            item_type: 'service_package',
+            package_id: packageRecord?.id || null,
+            package_notes: item.packageNotes || null,
+            event_override: item.eventOverride
+          }
+        })
+        packageSubtotal += lineTotal
+        guestCount += item.quantity
+        packageUnits.push(service.unit || 'khách')
+        leadTimeHours = Math.max(leadTimeHours, Number(service.lead_time_hours || 24))
+      } else {
+        const product = productsById.get(String(item.productId))
+        if (!product) return res.status(400).json({ error: 'Món lẻ trong giỏ hàng không còn kinh doanh.' })
+        const unitPrice = Number(product.price)
+        const lineTotal = unitPrice * item.quantity
+        if (!Number.isSafeInteger(unitPrice) || unitPrice < 0 ||
+          !Number.isSafeInteger(lineTotal) || lineTotal < 0) {
+          return res.status(400).json({ error: 'Không xác thực được giá món lẻ.' })
+        }
+
+        orderItems.push({
+          service_id: null,
+          service_name: product.category || 'Món lẻ',
+          package_name: product.name,
+          quantity: item.quantity,
+          unit_price: unitPrice,
+          customization: { item_type: 'product', product_id: product.id }
+        })
+        productSubtotal += lineTotal
+      }
+    }
+
+    if (!Number.isSafeInteger(guestCount) || guestCount < 1) {
+      return res.status(400).json({ error: 'Tổng số khách không hợp lệ.' })
+    }
+
+    const setupDateTime = Date.parse(`${eventDate}T${setupTimeSlot}:00+07:00`)
+    if (!Number.isFinite(setupDateTime) ||
+      setupDateTime < Date.now() + leadTimeHours * 60 * 60 * 1000) {
+      return res.status(400).json({
+        error: `Thời gian tổ chức cần đặt trước tối thiểu ${leadTimeHours} giờ.`
+      })
+    }
+
+    const addonQuantities = body.addonQuantities && typeof body.addonQuantities === 'object'
+      ? body.addonQuantities
+      : {}
+    const unknownAddons = Object.keys(addonQuantities).filter(key =>
+      !Object.prototype.hasOwnProperty.call(bookingAddons, key)
+    )
+    if (unknownAddons.length) return res.status(400).json({ error: 'Dịch vụ bổ sung không hợp lệ.' })
+
+    let addonsTotal = 0
+    for (const [id, addon] of Object.entries(bookingAddons)) {
+      const quantity = Number(addonQuantities[id] ?? 0)
+      if (!Number.isInteger(quantity) || quantity < 0 || quantity > addon.max) {
+        return res.status(400).json({ error: `Số lượng ${addon.name} không hợp lệ.` })
+      }
+      if (quantity > 0) {
+        const lineTotal = addon.price * quantity
+        addonsTotal += lineTotal
+        orderItems.push({
+          service_id: null,
+          service_name: 'Dịch vụ bổ sung',
+          package_name: addon.name,
+          quantity,
+          unit_price: addon.price,
+          customization: { item_type: 'addon', addon_id: id }
+        })
+      }
+    }
+
+    const smallPartyFee = guestCount >= 15 && guestCount < 30 &&
+      packageUnits.every(unit => unit === 'khách') ? 500000 : 0
+    const subtotalBeforeVat = packageSubtotal + productSubtotal +
+      smallPartyFee + district.fee + addonsTotal
+    const includeVat = body.includeVat !== false
+    const vatAmount = includeVat ? Math.round(subtotalBeforeVat * 0.08) : 0
+    const subtotal = subtotalBeforeVat + vatAmount
+    if (!Number.isSafeInteger(subtotal) || subtotal < 0 || subtotal > 999999999999) {
+      return res.status(400).json({ error: 'Tổng tiền đặt tiệc vượt giới hạn hợp lệ.' })
+    }
+
+    if (smallPartyFee > 0) {
+      orderItems.push({
+        service_id: null,
+        service_name: 'Phụ phí',
+        package_name: 'Phí phục vụ tiệc nhỏ (15–29 khách)',
+        quantity: 1,
+        unit_price: smallPartyFee,
+        customization: { item_type: 'small_party_fee' }
+      })
+    }
+    orderItems.push({
+      service_id: null,
+      service_name: 'Phí vận chuyển & setup',
+      package_name: district.name,
+      quantity: 1,
+      unit_price: district.fee,
+      customization: { item_type: 'setup_fee', district_id: body.districtId }
+    })
+    if (vatAmount > 0) {
+      orderItems.push({
+        service_id: null,
+        service_name: 'Thuế GTGT',
+        package_name: 'VAT 8%',
+        quantity: 1,
+        unit_price: vatAmount,
+        customization: { item_type: 'vat', rate: 8 }
+      })
+    }
+
+    const voucherCode = typeof body.voucherCode === 'string'
+      ? body.voucherCode.trim().toUpperCase()
+      : ''
+    let voucher = null
+    let discountAmount = 0
+
+    if (voucherCode) {
+      if (voucherCode.length > 100) return res.status(400).json({ error: 'Mã voucher không hợp lệ.' })
+      const { data, error } = await supabase.from('vouchers')
+        .select('id, code, type, value, min_order, max_discount, expiry_date, usage_limit, used_count')
+        .eq('code', voucherCode)
+        .eq('is_active', true)
+        .maybeSingle()
+      if (error) return res.status(500).json({ error: 'Không thể xác thực voucher lúc này.' })
+      if (!data) return res.status(400).json({ error: 'Voucher không tồn tại hoặc đã bị tắt.' })
+
+      const currentDate = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      if (data.expiry_date < currentDate ||
+        (data.usage_limit != null && Number(data.used_count || 0) >= Number(data.usage_limit))) {
+        return res.status(400).json({ error: 'Voucher đã hết hạn hoặc hết lượt sử dụng.' })
+      }
+      if (subtotal < Number(data.min_order || 0)) {
+        return res.status(400).json({ error: 'Đơn hàng chưa đạt giá trị tối thiểu của voucher.' })
+      }
+
+      discountAmount = data.type === 'percent'
+        ? Math.round(subtotal * Number(data.value) / 100)
+        : Number(data.value)
+      if (data.type === 'percent' && Number(data.max_discount || 0) > 0) {
+        discountAmount = Math.min(discountAmount, Number(data.max_discount))
+      }
+      discountAmount = Math.min(discountAmount, subtotal)
+      if (!Number.isSafeInteger(discountAmount) || discountAmount < 0) {
+        return res.status(400).json({ error: 'Giá trị giảm của voucher không hợp lệ.' })
+      }
+      voucher = data
+    }
+
+    const token = getSessionToken(req)
+    const session = token && sessions.get(token)
+    const profileValues = {
+      full_name: fullName,
+      phone,
+      company_name: company || null,
+      updated_at: new Date().toISOString()
+    }
+    const { error: profileError } = await supabase.from('profiles')
+      .upsert({ account_id: req.customer.id, ...profileValues }, { onConflict: 'account_id' })
+    if (profileError) {
+      console.error('Booking profile update failed:', profileError.message)
+      return res.status(500).json({ error: 'Không thể lưu thông tin khách hàng.' })
+    }
+    if (session) {
+      session.account = { ...session.account, full_name: fullName, phone }
+    }
+
+    if (voucher) {
+      const usedCount = Number(voucher.used_count || 0)
+      const { data: reservedVoucher, error: voucherError } = await supabase.from('vouchers')
+        .update({ used_count: usedCount + 1 })
+        .eq('id', voucher.id)
+        .eq('used_count', usedCount)
+        .select('id')
+        .maybeSingle()
+      if (voucherError) return res.status(500).json({ error: 'Không thể sử dụng voucher lúc này.' })
+      if (!reservedVoucher) {
+        return res.status(409).json({ error: 'Voucher vừa được sử dụng hết. Vui lòng thử lại.' })
+      }
+    }
+
+    const orderCode = `TV-${eventDate.replace(/-/g, '')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`
+    const orderNotes = [notes, voucher ? `Voucher đã áp dụng: ${voucher.code}` : '']
+      .filter(Boolean)
+      .join('\n')
+    const { data: order, error: orderError } = await supabase.from('orders').insert({
+      order_code: orderCode,
+      account_id: req.customer.id,
+      event_date: eventDate,
+      setup_time_slot: setupTimeSlot,
+      event_address: eventAddress,
+      district: district.name,
+      guest_count: guestCount,
+      subtotal,
+      discount_amount: discountAmount,
+      total_amount: subtotal - discountAmount,
+      notes: orderNotes || null,
+      order_items: orderItems
+    }).select(`
+      id, order_code, event_date, setup_time_slot, event_address, district,
+      guest_count, subtotal, discount_amount, total_amount, order_status,
+      payment_status, order_items(id, service_name, package_name, quantity, unit_price, line_total)
+    `).single()
+
+    if (orderError) {
+      if (voucher) {
+        const { data: releasedVoucher, error: releaseError } = await supabase.from('vouchers')
+          .update({ used_count: Number(voucher.used_count || 0) })
+          .eq('id', voucher.id)
+          .eq('used_count', Number(voucher.used_count || 0) + 1)
+          .select('id')
+          .maybeSingle()
+        if (releaseError || !releasedVoucher) {
+          console.error('Voucher reservation rollback failed:', releaseError?.message || 'Reservation was concurrently changed.')
+        }
+      }
+      console.error('Order insert failed:', orderError.message)
+      return res.status(500).json({ error: 'Không thể lưu đơn đặt tiệc. Vui lòng thử lại.' })
+    }
+
+    return res.status(201).json({ order })
+  })
+
   app.get('/api/orders', requireCustomer, async (req, res) => {
     const { data: orders, error } = await supabase
       .from('orders')
@@ -1355,7 +1812,7 @@ async function startServer() {
         id, order_code, event_date, setup_time_slot, event_address, district,
         guest_count, subtotal, discount_amount, total_amount, order_status,
         payment_status, created_at,
-        order_items(id, service_name, package_name, quantity, line_total)
+        order_items(id, service_name, package_name, quantity, unit_price, line_total, customization)
       `)
       .eq('account_id', req.customer.id)
       .order('created_at', { ascending: false })
@@ -1365,23 +1822,17 @@ async function startServer() {
   })
 
   app.get('/api/services', async (_req, res) => {
-    const [servicesResult, categoriesResult, packagesResult, linksResult, productsResult] = await Promise.all([
+    const [servicesResult, packagesResult] = await Promise.all([
       supabase.from('services').select(serviceColumns).order('id'),
-      supabase.from('categories').select('id, name, slug'),
-      supabase.from('service_packages').select('id, service_id, package_name, price, included_setup, description').order('id'),
-      supabase.from('service_products').select('service_id, product_id, display_order, note').order('display_order'),
-      supabase.from('products').select('id, name').order('name')
+      supabase.from('service_packages').select('id, service_id, package_name, price, included_setup, description').order('id')
     ])
 
-    if (servicesResult.error || categoriesResult.error || packagesResult.error || linksResult.error || productsResult.error) {
+    if (servicesResult.error || packagesResult.error) {
       console.error('GET /api/services error:', {
         servicesError: servicesResult.error,
-        categoriesError: categoriesResult.error,
-        packagesError: packagesResult.error,
-        linksError: linksResult.error,
-        productsError: productsResult.error
+        packagesError: packagesResult.error
       })
-      const detail = [servicesResult.error?.message, categoriesResult.error?.message, packagesResult.error?.message, linksResult.error?.message, productsResult.error?.message]
+      const detail = [servicesResult.error?.message, packagesResult.error?.message]
         .filter(Boolean)
         .join(' | ')
         .slice(0, 300)
@@ -1390,6 +1841,14 @@ async function startServer() {
       })
     }
 
+    const [categoriesResult, linksResult, productsResult] = await Promise.all([
+      supabase.from('categories').select('id, name, slug'),
+      supabase.from('service_products').select('service_id, product_id, display_order, note').order('display_order'),
+      supabase.from('products').select('id, name').order('name')
+    ])
+    if (categoriesResult.error) console.error('GET /api/services category enrichment failed:', categoriesResult.error.message)
+    if (linksResult.error) console.error('GET /api/services menu enrichment failed:', linksResult.error.message)
+    if (productsResult.error) console.error('GET /api/services product enrichment failed:', productsResult.error.message)
     const categoriesById = new Map((categoriesResult.data || []).map((c) => [String(c.id), c]))
     const productsById = new Map((productsResult.data || []).map((product) => [String(product.id), product]))
     const packagesByServiceId = new Map()
@@ -1397,6 +1856,7 @@ async function startServer() {
       const key = String(pkg.service_id)
       const items = packagesByServiceId.get(key) || []
       items.push({
+        id: pkg.id,
         name: pkg.package_name,
         price: Number(pkg.price) || 0,
         unit: '/khách',
@@ -1422,7 +1882,9 @@ async function startServer() {
           ...metadata,
           badge: service.tag || metadata.badge,
           lead_time: service.lead_time_hours ? `${service.lead_time_hours} giờ` : metadata.lead_time,
-          packages: packagesByServiceId.get(String(service.id)) || metadata.packages,
+          packages: packagesByServiceId.get(String(service.id))?.length
+            ? packagesByServiceId.get(String(service.id))
+            : metadata.packages,
           sample_menu: menuByServiceId.get(String(service.id)) || []
         },
         category_name: category?.name || 'Chưa phân loại',
