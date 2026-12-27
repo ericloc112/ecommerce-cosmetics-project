@@ -24,60 +24,7 @@
     <!-- CSS GỐC CỦA NHÓM -->
     <link rel="stylesheet" href="css/style.css">
 
-    <!-- CSS PHẦN CỦA HẰNG (TÌM KIẾM LỌC & BÁO GIÁ PDF) -->
-    <link rel="stylesheet" href="css/search-filter.css">
     <link rel="stylesheet" href="css/quotation.css">
-
-    <!-- CSS THANH TÌM KIẾM NHANH ĐẦU TRANG CHỦ -->
-    <style>
-        .tv-top-search-strip {
-            position: sticky;
-            top: 0;
-            z-index: 95;
-            background: #fffdf9;
-            border-bottom: 1px solid rgba(139, 30, 36, 0.16);
-            padding: 10px 0;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
-        }
-
-        .tv-top-search-form {
-            display: grid;
-            grid-template-columns: auto 1.8fr 185px 115px auto auto;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .tv-top-search-form input,
-        .tv-top-search-form select {
-            padding: 9px 12px;
-            border: 1px solid #d6cfc7;
-            border-radius: 8px;
-            background: #fff;
-            font-family: inherit;
-            font-size: 14px;
-            min-width: 0;
-        }
-
-        .tv-top-search-form .btn {
-            white-space: nowrap;
-        }
-
-        @media (max-width: 960px) {
-            .tv-top-search-form {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .tv-top-search-form > i {
-                display: none;
-            }
-        }
-
-        @media (max-width: 560px) {
-            .tv-top-search-form {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
 </head>
 
 <body>
@@ -150,39 +97,6 @@
             </div>
         </div>
     </header>
-
-    <!-- THANH TÌM KIẾM NHANH ĐẦU TRANG CHỦ -->
-    <div class="tv-top-search-strip" id="tvTopSearchStrip" role="region" aria-label="Tìm kiếm nhanh sản phẩm">
-        <div class="container">
-            <form class="tv-top-search-form" id="tvTopSearchForm" action="pages/products/index.html" method="get">
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input
-                    type="search"
-                    name="q"
-                    id="tvTopSearchInput"
-                    placeholder="Tìm gói Tea Break, Finger Food, món lẻ, khoảng giá..."
-                    autocomplete="off"
-                >
-                <select name="price" id="tvTopPriceSelect" aria-label="Lọc nhanh mức giá">
-                    <option value="all">Mọi mức giá</option>
-                    <option value="under-100">Dưới 100.000đ</option>
-                    <option value="100-300">100.000đ – 300.000đ</option>
-                    <option value="over-300">Trên 300.000đ</option>
-                </select>
-                <input
-                    type="number"
-                    name="guests"
-                    id="tvTopGuestsInput"
-                    min="1"
-                    step="1"
-                    placeholder="Số khách"
-                    aria-label="Số khách tối thiểu"
-                >
-                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
-                <a href="pages/products/index.html" class="btn btn-outline">Bộ lọc đầy đủ</a>
-            </form>
-        </div>
-    </div>
 
     <main>
 
@@ -321,47 +235,14 @@
                 </div>
 
                 <div class="category-tabs" id="categoryTabs">
-                    <button type="button" class="category-tab active" data-category="all">Tất cả</button>
-                    <button type="button" class="category-tab" data-category="tea-break">Tea Break</button>
-                    <button type="button" class="category-tab" data-category="buffet">Buffet</button>
-                    <button type="button" class="category-tab" data-category="canape">Finger Food</button>
-                    <button type="button" class="category-tab" data-category="fine-dining">Gala Dinner</button>
-                    <button type="button" class="category-tab" data-category="table-service">Tiệc khai xuân</button>
-                    <button type="button" class="category-tab" data-category="lunch-box">Hộp quà Tết</button>
-                    <button type="button" class="category-tab" data-category="corporate-event">Year End Party</button>
-                </div>
-
-                <!-- SEARCH AND FILTER -->
-                <div class="service-filters">
-
-                    <div class="search-box">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-
-                        <input type="search"
-                            id="searchInput"
-                            aria-label="Tìm kiếm dịch vụ"
-                            placeholder="Tìm kiếm dịch vụ...">
-                    </div>
-
-                    <select id="categoryFilter" aria-label="Lọc danh mục dịch vụ">
-                        <option value="all">Tất cả danh mục</option>
-                        <option value="tea-break">Tea Break ngày Tết</option>
-                        <option value="buffet">Buffet tất niên</option>
-                        <option value="canape">Finger Food</option>
-                        <option value="fine-dining">Gala Dinner</option>
-                        <option value="table-service">Tiệc khai xuân</option>
-                        <option value="lunch-box">Hộp quà Tết</option>
-                        <option value="corporate-event">Year End Party</option>
-                    </select>
-
-                    <select id="priceFilter" aria-label="Lọc khoảng giá">
-                        <option value="all">Tất cả mức giá</option>
-                        <option value="under100">Dưới 100.000đ</option>
-                        <option value="100to200">100.000đ - dưới 200.000đ</option>
-                        <option value="200to500">200.000đ - 500.000đ</option>
-                        <option value="over500">Trên 500.000đ</option>
-                    </select>
-
+                    <a class="category-tab" href="pages/products/index.html">Tất cả</a>
+                    <a class="category-tab" href="pages/products/index.html?cat=tea-break">Tea Break</a>
+                    <a class="category-tab" href="pages/products/index.html?cat=buffet">Buffet</a>
+                    <a class="category-tab" href="pages/products/index.html?cat=canape">Finger Food</a>
+                    <a class="category-tab" href="pages/products/index.html?cat=fine-dining">Gala Dinner</a>
+                    <a class="category-tab" href="pages/products/index.html?cat=table-service">Tiệc khai xuân</a>
+                    <a class="category-tab" href="pages/products/index.html?cat=lunch-box">Hộp quà Tết</a>
+                    <a class="category-tab" href="pages/products/index.html?cat=corporate-event">Year End Party</a>
                 </div>
 
                 <!-- JavaScript sẽ hiển thị dịch vụ tại đây -->
@@ -938,12 +819,15 @@
     <!-- TOAST NOTIFICATION -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <!-- LOGIN MODAL -->
+    <!-- ACCOUNT MODAL -->
     <div class="login-modal" id="loginModal" hidden>
+        <div class="login-box"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="accountDialogTitle"
+            tabindex="-1">
 
-        <div class="login-box">
-
-            <button type="button" class="login-close" id="closeLogin">
+            <button type="button" class="login-close" id="closeLogin" aria-label="Đóng">
                 &times;
             </button>
 
@@ -953,39 +837,108 @@
                 <p>ELEVATE EVERY EVENT</p>
             </div>
 
-            <h2>Đăng nhập tài khoản</h2>
-            <p>Chào mừng bạn quay trở lại!</p>
+            <h2 id="accountDialogTitle">Đăng nhập tài khoản</h2>
+            <p id="accountDialogSubtitle">Chào mừng bạn quay trở lại!</p>
 
-            <form id="loginForm">
+            <section class="account-panel" id="loginPanel">
+                <form id="loginForm">
+                    <label for="loginIdentifier">Email hoặc tên đăng nhập</label>
+                    <input type="text"
+                        id="loginIdentifier"
+                        name="identifier"
+                        autocomplete="username"
+                        placeholder="Nhập email hoặc tên đăng nhập"
+                        required>
 
-                <label for="loginEmail">Email</label>
-                <input type="email"
-                    id="loginEmail"
-                    name="email"
-                    autocomplete="username"
-                    placeholder="Nhập địa chỉ email"
-                    required>
+                    <label for="loginPassword">Mật khẩu</label>
+                    <input type="password"
+                        id="loginPassword"
+                        name="password"
+                        autocomplete="current-password"
+                        placeholder="Nhập mật khẩu"
+                        required>
 
-                <label for="loginPassword">Mật khẩu</label>
-                <input type="password"
-                    id="loginPassword"
-                    name="password"
-                    autocomplete="current-password"
-                    placeholder="Nhập mật khẩu"
-                    required>
+                    <p id="loginMessage" role="status" aria-live="polite" hidden></p>
 
-                <p id="loginMessage" role="status" aria-live="polite" hidden></p>
+                    <button type="submit" class="login-submit">
+                        Đăng nhập
+                    </button>
+                </form>
 
-                <button type="submit" class="login-submit">
-                    Đăng nhập
-                </button>
+                <div class="login-register">
+                    Chưa có tài khoản?
+                    <button type="button" class="account-switch" id="showRegister">Đăng ký</button>
+                </div>
+            </section>
 
-            </form>
+            <section class="account-panel" id="registerPanel" hidden>
+                <form id="registerForm" novalidate>
+                    <label for="registerUsername">Tên đăng nhập <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input type="text"
+                        id="registerUsername"
+                        name="username"
+                        autocomplete="username"
+                        minlength="3"
+                        maxlength="30"
+                        placeholder="Nhập tên đăng nhập"
+                        required>
 
-            <div class="login-register">
-                Chưa có tài khoản? Vui lòng liên hệ quản trị viên.
-            </div>
+                    <label for="registerFullName">Họ và tên <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input type="text"
+                        id="registerFullName"
+                        name="full_name"
+                        autocomplete="name"
+                        maxlength="150"
+                        placeholder="Nhập họ và tên"
+                        required>
 
+                    <label for="registerEmail">Email <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input type="email"
+                        id="registerEmail"
+                        name="email"
+                        autocomplete="email"
+                        maxlength="254"
+                        placeholder="Nhập địa chỉ email"
+                        required>
+
+                    <label for="registerPhone">Số điện thoại</label>
+                    <input type="tel"
+                        id="registerPhone"
+                        name="phone"
+                        autocomplete="tel"
+                        inputmode="tel"
+                        maxlength="10"
+                        placeholder="Ví dụ: 0912345678">
+
+                    <label for="registerPassword">Mật khẩu <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input type="password"
+                        id="registerPassword"
+                        name="password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        placeholder="Ít nhất 8 ký tự"
+                        required>
+
+                    <label for="registerPasswordConfirm">Xác nhận mật khẩu <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input type="password"
+                        id="registerPasswordConfirm"
+                        name="password_confirmation"
+                        autocomplete="new-password"
+                        placeholder="Nhập lại mật khẩu"
+                        required>
+
+                    <p id="registerMessage" role="status" aria-live="polite" hidden></p>
+
+                    <button type="submit" class="login-submit">
+                        Tạo tài khoản
+                    </button>
+                </form>
+
+                <div class="login-register">
+                    Đã có tài khoản?
+                    <button type="button" class="account-switch" id="showLogin">Đăng nhập</button>
+                </div>
+            </section>
         </div>
     </div>
 
@@ -1081,7 +1034,7 @@
     <script src="js/script.js" defer></script>
     <script src="js/navigation.js" defer></script>
 
-    <!-- JAVASCRIPT PHẦN CỦA HẰNG (TÌM KIẾM LỌC & BÁO GIÁ PDF) -->
+    <!-- Dữ liệu menu bổ sung; bộ lọc menu chỉ đặt ở trang danh mục sản phẩm. -->
     <script src="js/search-filter.js" defer></script>
     <script src="js/quotation.js" defer></script>
     <!-- [DEV: Hồ Thu Hằng] Chức năng mở rộng 2.9.1: Đối soát cọc 50% & Tạo Standee/Thiệp mời QR -->
@@ -1137,28 +1090,6 @@
     </aside>
     <script src="js/menu-db.js" defer></script>
 
-    <!-- XỬ LÝ CHUYỂN HƯỚNG TÌM KIẾM TỪ ĐẦU TRANG CHỦ SANG TRANG SẢN PHẨM -->
-    <script>
-        (function () {
-            const form = document.getElementById("tvTopSearchForm");
-            if (!form) return;
-            form.addEventListener("submit", function (event) {
-                event.preventDefault();
-                const qEl = document.getElementById("tvTopSearchInput");
-                const priceEl = document.getElementById("tvTopPriceSelect");
-                const guestsEl = document.getElementById("tvTopGuestsInput");
-
-                const params = new URLSearchParams();
-                if (qEl && qEl.value.trim()) params.set("q", qEl.value.trim());
-                if (priceEl && priceEl.value !== "all") params.set("price", priceEl.value);
-                if (guestsEl && guestsEl.value.trim()) params.set("guests", guestsEl.value.trim());
-
-                const target = form.getAttribute("action") || "pages/products/index.html";
-                const qs = params.toString();
-                window.location.href = qs ? `${target}?${qs}` : target;
-            });
-        })();
-    </script>
 </body>
 
 </html>

@@ -231,9 +231,6 @@ let services = [];
 const $ = id => document.getElementById(id);
 
 const serviceGrid = $("serviceGrid");
-const searchInput = $("searchInput");
-const categoryFilter = $("categoryFilter");
-const priceFilter = $("priceFilter");
 const noResults = $("noResults");
 
 const bookingForm = $("bookingForm");
@@ -437,66 +434,6 @@ function renderServices(data = services) {
         serviceGrid.appendChild(card);
     });
 }
-
-// ==========================================
-// 05. SEARCH AND FILTER
-// ==========================================
-
-function filterServices() {
-
-    const keyword = normalizeText(searchInput.value);
-    const category = categoryFilter.value;
-    const priceRange = priceFilter.value;
-
-    const filtered = services.filter(service => {
-
-        const searchableText = normalizeText(
-            service.name + " " + service.description
-        );
-
-        const matchesSearch = searchableText.includes(keyword);
-
-        const matchesCategory =
-            category === "all" || service.categorySlug === category || service.id === category;
-
-        const price = Number(service.packages[0]?.price ?? service.pricePerGuest);
-
-        let matchesPrice = priceRange === "all" || !Number.isFinite(price);
-
-        switch (priceRange) {
-
-            case "under100":
-                matchesPrice = price < 100000;
-                break;
-
-            case "100to200":
-                matchesPrice =
-                    price >= 100000 && price < 200000;
-                break;
-
-            case "200to500":
-                matchesPrice =
-                    price >= 200000 && price <= 500000;
-                break;
-
-            case "over500":
-                matchesPrice = price > 500000;
-                break;
-        }
-
-        return matchesSearch &&
-            matchesCategory &&
-            matchesPrice;
-    });
-
-    renderServices(filtered);
-}
-
-searchInput.addEventListener("input", filterServices);
-
-categoryFilter.addEventListener("change", filterServices);
-
-priceFilter.addEventListener("change", filterServices);
 
 // ==========================================
 // 06. SERVICE DETAIL
@@ -1586,9 +1523,6 @@ function changeLanguage(language) {
         language === "en"
     );
 
-    searchInput.placeholder = language === "en"
-        ? "Search services..."
-        : "Tìm kiếm dịch vụ...";
 }
 
 $("langVI").addEventListener("click", () => {
@@ -1754,6 +1688,7 @@ async function loadHomepageDatabase() {
         validDatabaseServices.forEach(service => {
             if (service.category_slug && service.category_name) {
                 categoriesBySlug.set(service.category_slug, {
+                    id: service.category_id,
                     slug: service.category_slug,
                     name: service.category_name
                 });
@@ -1777,36 +1712,75 @@ async function loadHomepageDatabase() {
 
 function renderCategoryControls(categories) {
     const tabs = $("categoryTabs");
-    const filter = $("categoryFilter");
-    if (!tabs || !filter) return;
+    if (!tabs) return;
 
     tabs.replaceChildren();
-    filter.replaceChildren();
 
-    const allTab = document.createElement("button");
-    allTab.type = "button";
-    allTab.className = "category-tab active";
-    allTab.dataset.category = "all";
-    allTab.textContent = "Tất cả";
-    tabs.appendChild(allTab);
-
-    const allOption = new Option("Tất cả danh mục", "all");
-    filter.appendChild(allOption);
+    const allLink = document.createElement("a");
+    allLink.className = "category-tab";
+    allLink.href = "pages/products/index.html";
+    allLink.textContent = "Tất cả";
+    tabs.appendChild(allLink);
 
     categories.forEach(category => {
-        const tab = document.createElement("button");
-        tab.type = "button";
-        tab.className = "category-tab";
-        tab.dataset.category = category.slug;
-        tab.textContent = category.name;
-        tabs.appendChild(tab);
-        filter.appendChild(new Option(category.name, category.slug));
+        const link = document.createElement("a");
+        const categoryId = category.id ?? category.slug;
+        link.className = "category-tab";
+        link.href = `pages/products/index.html?cat=${encodeURIComponent(categoryId)}`;
+        link.textContent = category.name;
+        tabs.appendChild(link);
     });
 }
 
 async function initializeWebsite() {
 
     await loadHomepageDatabase();
+
+    const customMenus = Array.isArray(window.teaventoCustomMenus)
+        ? window.teaventoCustomMenus
+        : [];
+    const serviceIds = new Set(services.map(service => String(service.id)));
+    const serviceNames = new Set(services.map(service =>
+        normalizeText(service.name).trim().replace(/\s+/g, " ")
+    ));
+    const addedCustomMenus = [];
+    customMenus.forEach(menu => {
+        const normalizedName = normalizeText(menu.name).trim().replace(/\s+/g, " ");
+        if (!serviceIds.has(String(menu.id)) && !serviceNames.has(normalizedName)) {
+            services.push(menu);
+            serviceIds.add(String(menu.id));
+            serviceNames.add(normalizedName);
+            addedCustomMenus.push(menu);
+        }
+    });
+
+    const customMenuMeta = window.teaventoCustomMenuMeta || {};
+    const customCategoryLabels = {
+        miniset: "Mini Set",
+        teabreak4mua: "Tea Break 4 Mùa",
+        fingerfood4mua: "Finger Food 4 Mùa"
+    };
+    const categoryMap = new Map(
+        (window.teaventoHomepageData?.categories || []).map(category => [String(category.id), category])
+    );
+    addedCustomMenus.forEach(menu => {
+        const meta = customMenuMeta[menu.id];
+        if (!meta) return;
+        const group = meta.group;
+        if (!customCategoryLabels[group]) return;
+        const id = `custom-${group}`;
+        categoryMap.set(id, {
+            id,
+            slug: id,
+            name: customCategoryLabels[group]
+        });
+    });
+    const homepageCategories = Array.from(categoryMap.values());
+    if (window.teaventoHomepageData) {
+        window.teaventoHomepageData.categories = homepageCategories;
+        window.teaventoHomepageData.services = services;
+    }
+    renderCategoryControls(homepageCategories);
 
     renderServices();
 
@@ -1832,29 +1806,58 @@ async function initializeAccount() {
     const btn = document.getElementById("loginBtn") || document.querySelector(".btn-login");
     const text = document.getElementById("loginText");
     const login = $("loginModal");
+    const loginPanel = $("loginPanel");
+    const registerPanel = $("registerPanel");
+    const dialogTitle = $("accountDialogTitle");
+    const dialogSubtitle = $("accountDialogSubtitle");
     const lf = $("loginForm");
+    const rf = $("registerForm");
     const message = $("loginMessage");
-    if (!btn || !text || !login || !lf || !message) {
+    const registerMessage = $("registerMessage");
+    if (!btn || !text || !login || !loginPanel || !registerPanel || !dialogTitle ||
+        !dialogSubtitle || !lf || !rf || !message || !registerMessage) {
         console.error("TEAVENTO: missing account HTML elements"); return;
     }
     let user = null;
+    let returnFocusTo = null;
     window.teaventoCurrentUser = null;
     function update() {
         window.teaventoCurrentUser = user;
         const name = user && (user.full_name || user.username);
         text.textContent = name ? name.trim().split(/\s+/).slice(-2).join(" ") : "Đăng nhập";
         btn.title = user ? "Bấm để đăng xuất" : "Đăng nhập tài khoản";
+        btn.setAttribute("aria-label", user ? `Mở hồ sơ ${name}` : "Đăng nhập tài khoản");
     }
-    function showMessage(textContent, isError = true) {
-        message.textContent = textContent;
-        message.style.color = isError ? "#b91c1c" : "#166534";
-        message.hidden = !textContent;
+    function showMessage(target, textContent, isError = true) {
+        target.textContent = textContent;
+        target.style.color = isError ? "#b91c1c" : "#166534";
+        target.hidden = !textContent;
     }
-    function getServerError(error) {
+    function getServerError(error, action = "Đăng nhập") {
         if (window.location.protocol === "file:" || error instanceof TypeError) {
             return "Không kết nối được máy chủ. Hãy chạy `npm start` trong thư mục dự án rồi mở http://localhost:3000.";
         }
-        return error.message || "Đăng nhập không thành công.";
+        return error.message || `${action} không thành công.`;
+    }
+    function switchAccountMode(mode, announcement = "") {
+        const isRegistering = mode === "register";
+        loginPanel.hidden = isRegistering;
+        registerPanel.hidden = !isRegistering;
+        dialogTitle.textContent = isRegistering ? "Tạo tài khoản TEAVENTO" : "Đăng nhập tài khoản";
+        dialogSubtitle.textContent = isRegistering
+            ? "Đăng ký để đặt tiệc và quản lý đơn hàng của bạn."
+            : "Chào mừng bạn quay trở lại!";
+        showMessage(message, "");
+        showMessage(registerMessage, "");
+        if (announcement) showMessage(message, announcement, false);
+        const focusTarget = isRegistering ? $("registerUsername") : $("loginIdentifier");
+        requestAnimationFrame(() => focusTarget.focus());
+    }
+    function closeAccountModal() {
+        login.hidden = true;
+        const focusTarget = returnFocusTo || btn;
+        returnFocusTo = null;
+        if (focusTarget && typeof focusTarget.focus === "function") focusTarget.focus();
     }
     function getLoginReturnPath() {
         const returnTo = new URLSearchParams(window.location.search).get("returnTo");
@@ -1865,38 +1868,42 @@ async function initializeAccount() {
     }
     btn.addEventListener("click", () => {
         if (!user) {
+            returnFocusTo = btn;
             login.hidden = false;
-            showMessage(window.location.protocol === "file:"
+            switchAccountMode("login");
+            showMessage(message, window.location.protocol === "file:"
                 ? "Bạn đang mở file trực tiếp. Hãy chạy `npm start`, sau đó mở http://localhost:3000."
                 : "");
             return;
         }
         window.location.assign("/pages/profile/index.html");
     });
-    $("closeLogin").addEventListener("click", () => { login.hidden = true; });
+    $("closeLogin").addEventListener("click", closeAccountModal);
+    $("showRegister").addEventListener("click", () => switchAccountMode("register"));
+    $("showLogin").addEventListener("click", () => switchAccountMode("login"));
     login.addEventListener("click", (event) => {
-        if (event.target === login) login.hidden = true;
+        if (event.target === login) closeAccountModal();
     });
     document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") login.hidden = true;
+        if (event.key === "Escape" && !login.hidden) closeAccountModal();
     });
     lf.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (window.location.protocol === "file:") {
-            showMessage("Bạn đang mở file trực tiếp. Hãy chạy `npm start`, sau đó mở http://localhost:3000.");
+            showMessage(message, "Bạn đang mở file trực tiếp. Hãy chạy `npm start`, sau đó mở http://localhost:3000.");
             return;
         }
 
         const submitButton = lf.querySelector('button[type="submit"]');
         submitButton.disabled = true;
-        showMessage("Đang kiểm tra tài khoản...", false);
+        showMessage(message, "Đang kiểm tra tài khoản...", false);
 
         try {
             const response = await fetch("/api/auth/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    email: $("loginEmail").value.trim(),
+                    identifier: $("loginIdentifier").value.trim(),
                     password: $("loginPassword").value
                 })
             });
@@ -1909,7 +1916,7 @@ async function initializeAccount() {
             const returnTo = getLoginReturnPath();
             if (returnTo) {
                 if (user.role !== "customer") {
-                    showMessage("Chỉ tài khoản khách hàng mới được tiếp tục quy trình này.");
+                    showMessage(message, "Chỉ tài khoản khách hàng mới được tiếp tục quy trình này.");
                     return;
                 }
                 window.location.assign(`/${returnTo}`);
@@ -1933,13 +1940,88 @@ async function initializeAccount() {
                     window.location.assign("/pages/admin/index.html");
                     return;
                 }
-                showMessage("Tài khoản này không có quyền truy cập trang được yêu cầu.");
+                showMessage(message, "Tài khoản này không có quyền truy cập trang được yêu cầu.");
                 return;
             }
-            showMessage("");
-            login.hidden = true;
+            showMessage(message, "");
+            closeAccountModal();
         } catch (error) {
-            showMessage(getServerError(error));
+            showMessage(message, getServerError(error));
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+    rf.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (window.location.protocol === "file:") {
+            showMessage(registerMessage, "Hãy chạy `npm start`, sau đó mở http://localhost:3000.");
+            return;
+        }
+
+        const username = $("registerUsername").value.trim().toLowerCase();
+        const fullName = $("registerFullName").value.trim();
+        const email = $("registerEmail").value.trim().toLowerCase();
+        const phone = $("registerPhone").value.trim();
+        const password = $("registerPassword").value;
+        const passwordConfirmation = $("registerPasswordConfirm").value;
+        const usernameField = $("registerUsername");
+        const fullNameField = $("registerFullName");
+        const emailField = $("registerEmail");
+        const phoneField = $("registerPhone");
+        const passwordField = $("registerPassword");
+        const confirmationField = $("registerPasswordConfirm");
+        const usernamePattern = /^[a-z0-9_.-]{3,30}$/;
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        let invalidField = null;
+        let validationMessage = "";
+
+        if (!usernamePattern.test(username)) {
+            invalidField = usernameField;
+            validationMessage = "Tên đăng nhập cần có 3–30 ký tự (chữ, số, ., _ hoặc -).";
+        } else if (!fullName || fullName.length > 150) {
+            invalidField = fullNameField;
+            validationMessage = "Vui lòng nhập họ tên (tối đa 150 ký tự).";
+        } else if (!emailPattern.test(email) || email.length > 254) {
+            invalidField = emailField;
+            validationMessage = "Vui lòng nhập email hợp lệ.";
+        } else if (phone && !/^0\d{9}$/.test(phone)) {
+            invalidField = phoneField;
+            validationMessage = "Số điện thoại cần gồm 10 chữ số, bắt đầu bằng 0.";
+        } else if (password.length < 8) {
+            invalidField = passwordField;
+            validationMessage = "Mật khẩu cần có ít nhất 8 ký tự.";
+        } else if (new TextEncoder().encode(password).length > 72) {
+            invalidField = passwordField;
+            validationMessage = "Mật khẩu quá dài. Vui lòng dùng tối đa 72 byte.";
+        } else if (password !== passwordConfirmation) {
+            invalidField = confirmationField;
+            validationMessage = "Mật khẩu xác nhận chưa khớp.";
+        }
+
+        if (invalidField) {
+            showMessage(registerMessage, validationMessage);
+            invalidField.focus();
+            return;
+        }
+
+        const submitButton = rf.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        showMessage(registerMessage, "Đang tạo tài khoản...", false);
+
+        try {
+            const response = await fetch("/api/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, full_name: fullName, email, phone, password })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Không thể tạo tài khoản.");
+
+            rf.reset();
+            $("loginIdentifier").value = email;
+            switchAccountMode("login", "Đăng ký thành công. Bạn có thể đăng nhập.");
+        } catch (error) {
+            showMessage(registerMessage, getServerError(error, "Đăng ký"));
         } finally {
             submitButton.disabled = false;
         }
@@ -1963,8 +2045,10 @@ async function initializeAccount() {
         return;
     }
     if (new URLSearchParams(window.location.search).get("login") === "required") {
+        returnFocusTo = btn;
         login.hidden = false;
-        showMessage("Vui lòng đăng nhập để tiếp tục.");
+        switchAccountMode("login");
+        showMessage(message, "Vui lòng đăng nhập để tiếp tục.");
     }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeAccount);
@@ -2315,19 +2399,3 @@ document.addEventListener("DOMContentLoaded", function () {
         createTetFlowers();
     }
 })();
-/* ==============================
-   TET 2027 - CATEGORY FILTER
-================================ */
-
-const categoryTabs = $("categoryTabs");
-categoryTabs?.addEventListener("click", event => {
-    const tab = event.target.closest(".category-tab");
-    if (!tab) return;
-
-    categoryTabs.querySelectorAll(".category-tab").forEach(item => {
-        item.classList.remove("active");
-    });
-    tab.classList.add("active");
-    categoryFilter.value = tab.dataset.category;
-    filterServices();
-});

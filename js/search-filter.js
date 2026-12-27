@@ -268,6 +268,9 @@
         { label: "Mai cua Farci & Bò lúc lắc", value: "Mai cua" }
     ];
 
+    window.teaventoCustomMenus = customMenus;
+    window.teaventoCustomMenuMeta = serviceMeta;
+
     function initTeaventoFilterUI() {
         if (typeof services === "undefined" || typeof renderServices !== "function") return;
 
@@ -283,6 +286,8 @@
                 }
             }
         });
+
+        if (document.body.dataset.homeFilters !== "enabled") return;
 
         const servicesSection = document.getElementById("services");
         const categoryTabs = document.getElementById("categoryTabs");

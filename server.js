@@ -122,6 +122,14 @@ const loginRateLimit = rateLimit({
   handler: (_req, res) => res.status(429).json({ error: 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.' })
 })
 
+const registerRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => res.status(429).json({ error: 'Bạn đã đăng ký quá nhiều lần. Vui lòng thử lại sau.' })
+})
+
 async function startServer() {
   const supabaseUrl = process.env.SUPABASE_URL
   const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -1922,17 +1930,26 @@ async function startServer() {
   })
 
   app.get('/api/catalog', async (_req, res) => {
-    const [categoriesResult, servicesResult, productsResult, serviceProductsResult] = await Promise.all([
+    const [categoriesResult, servicesResult, productsResult, serviceProductsResult, packagesResult] = await Promise.all([
       supabase.from('categories').select('id, name, slug, description').order('id'),
       supabase.from('services').select('id, category_id, name, description, price_per_guest, min_guests, image_url, is_featured, tag, unit, lead_time_hours').order('id'),
       supabase.from('products').select('id, product_code, name, description, price, stock_quantity, category, image_url, is_active').eq('is_active', true).order('id'),
-      supabase.from('service_products').select('service_id, product_id, display_order, note').order('display_order')
+      supabase.from('service_products').select('service_id, product_id, display_order, note').order('display_order'),
+      supabase.from('service_packages').select('id, service_id, package_name, price, included_setup, description').order('id')
     ])
 
-    const firstError = [categoriesResult.error, servicesResult.error, productsResult.error, serviceProductsResult.error].find(Boolean)
+    const firstError = [categoriesResult.error, servicesResult.error, productsResult.error, serviceProductsResult.error, packagesResult.error].find(Boolean)
     if (firstError) {
       console.error('GET /api/catalog error:', firstError)
       return res.status(500).json({ error: 'Không thể tải dữ liệu danh mục.' })
+    }
+
+    const packagesByServiceId = new Map()
+    for (const item of packagesResult.data || []) {
+      const key = String(item.service_id)
+      const list = packagesByServiceId.get(key) || []
+      list.push(item)
+      packagesByServiceId.set(key, list)
     }
 
     const serviceIdsByProductId = new Map()
@@ -1950,7 +1967,10 @@ async function startServer() {
 
     return res.json({
       categories: categoriesResult.data || [],
-      services: servicesResult.data || [],
+      services: (servicesResult.data || []).map((service) => ({
+        ...service,
+        packages: packagesByServiceId.get(String(service.id)) || []
+      })),
       products
     })
   })
@@ -2016,34 +2036,126 @@ async function startServer() {
     return res.json({ profile: { ...profile, email: req.customer.email } })
   })
 
-  app.post('/api/auth/login', loginRateLimit, async (req, res) => {
+  app.post('/api/auth/register', registerRateLimit, async (req, res) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {}
+    const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : ''
+    const fullName = typeof body.full_name === 'string' ? body.full_name.trim() : ''
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
     const password = typeof body.password === 'string' ? body.password : ''
 
-    if (!email || email.length > 254 || !password || Buffer.byteLength(password, 'utf8') > 72) {
-      return res.status(400).json({ error: 'Vui lòng nhập email và mật khẩu hợp lệ.' })
+    if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
+      return res.status(400).json({ error: 'Tên đăng nhập cần có 3–30 ký tự (chữ, số, ., _ hoặc -).' })
+    }
+    if (!fullName || fullName.length > 150) {
+      return res.status(400).json({ error: 'Vui lòng nhập họ tên (tối đa 150 ký tự).' })
+    }
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Vui lòng nhập email hợp lệ.' })
+    }
+    if (phone && !/^0\d{9}$/.test(phone)) {
+      return res.status(400).json({ error: 'Số điện thoại cần gồm 10 chữ số, bắt đầu bằng 0.' })
+    }
+    if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({ error: 'Mật khẩu cần có ít nhất 8 ký tự và không vượt quá 72 byte.' })
     }
 
-    const { data: account, error } = await supabase
+    const passwordHash = await bcrypt.hash(password, 10)
+    const { data: account, error: accountError } = await supabase
+      .from('accounts')
+      .insert({
+        username,
+        email,
+        password_hash: passwordHash,
+        role: 'customer',
+        is_active: true
+      })
+      .select('id')
+      .single()
+
+    if (accountError) {
+      if (accountError.code === '23505') {
+        return res.status(409).json({ error: 'Tên đăng nhập hoặc email đã được sử dụng.' })
+      }
+      console.error('Supabase customer registration failed:', accountError.code)
+      return res.status(500).json({ error: 'Không thể tạo tài khoản lúc này. Vui lòng thử lại.' })
+    }
+
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .upsert({
+        account_id: account.id,
+        full_name: fullName,
+        phone: phone || null,
+        address: null,
+        company_name: null
+      }, { onConflict: 'account_id' })
+
+    if (profileError) {
+      const { error: rollbackError } = await supabase
+        .from('accounts')
+        .delete()
+        .eq('id', account.id)
+      if (rollbackError) {
+        console.error('Supabase customer registration rollback failed:', rollbackError.code)
+      }
+      console.error('Supabase customer profile creation failed:', profileError.code)
+      return res.status(500).json({ error: 'Không thể lưu hồ sơ đăng ký. Vui lòng thử lại.' })
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'Tài khoản đã được tạo. Bạn có thể đăng nhập.'
+    })
+  })
+
+  app.post('/api/auth/login', loginRateLimit, async (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {}
+    const identifier = typeof body.identifier === 'string'
+      ? body.identifier.trim()
+      : (typeof body.email === 'string' ? body.email.trim() : '')
+    const password = typeof body.password === 'string' ? body.password : ''
+
+    if (!identifier || identifier.length > 254 || !password || Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({ error: 'Vui lòng nhập email hoặc tên đăng nhập và mật khẩu hợp lệ.' })
+    }
+
+    const isEmail = identifier.includes('@')
+    if (
+      (isEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) ||
+      (!isEmail && !/^[a-z0-9_.-]{3,30}$/i.test(identifier))
+    ) {
+      return res.status(400).json({ error: 'Email hoặc tên đăng nhập không hợp lệ.' })
+    }
+
+    const accountQuery = supabase
       .from('accounts')
       .select('id, username, email, password_hash, role, is_active')
-      .eq('email', email)
+      .eq(isEmail ? 'email' : 'username', identifier.toLowerCase())
       .maybeSingle()
+    const { data: account, error } = await accountQuery
 
     if (error) return res.status(500).json({ error: 'Không thể đăng nhập lúc này. Vui lòng thử lại.' })
 
     const validPassword = account && await bcrypt.compare(password, account.password_hash)
     if (!validPassword || !account.is_active) {
-      return res.status(401).json({ error: 'Email hoặc mật khẩu không chính xác.' })
+      return res.status(401).json({ error: 'Email/tên đăng nhập hoặc mật khẩu không chính xác.' })
     }
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('full_name, phone')
+      .eq('account_id', account.id)
+      .maybeSingle()
+
+    if (profileError) return res.status(500).json({ error: 'Không thể tải thông tin tài khoản lúc này.' })
 
     const user = {
       id: account.id,
       username: account.username,
       email: account.email,
-      full_name: account.username,
-      phone: null,
+      full_name: profile?.full_name || account.username,
+      phone: profile?.phone || null,
       role: account.role
     }
 

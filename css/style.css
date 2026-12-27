@@ -34,6 +34,7 @@
 html {
     scroll-behavior: smooth;
     scroll-padding-top: 100px;
+    overflow-x: clip;
 }
 
 body {
@@ -41,6 +42,7 @@ body {
     color: var(--text);
     background: var(--white);
     line-height: 1.7;
+    overflow-x: clip;
 }
 
 h1, h2, h3, h4 {
@@ -1823,6 +1825,289 @@ a:focus-visible {
 .header-actions .btn-login span {
     display: inline;
 }
+
+@media (max-width: 767px) {
+    .header-actions {
+        gap: 4px;
+    }
+
+    .header-actions .btn-cart > span:not(.cart-badge) {
+        display: none;
+    }
+
+    .header-actions .btn-login {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        padding: 0;
+        gap: 0;
+    }
+
+    .header-actions .btn-login #loginText {
+        display: none;
+    }
+}
+
+@media (max-width: 400px) {
+    .header-actions .language-switch {
+        display: none;
+    }
+}
+
+.category-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.global-search-trigger {
+    display: inline-flex;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgba(139, 30, 36, .35);
+    border-radius: 12px;
+    background: #fff;
+    color: #801c23;
+    font-size: 17px;
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.global-search-trigger:hover,
+.global-search-trigger:focus-visible {
+    border-color: #801c23;
+    background: #801c23;
+    color: #fff;
+}
+
+.global-search-backdrop[hidden] {
+    display: none !important;
+}
+
+.global-search-backdrop {
+    position: fixed;
+    z-index: 12000;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: max(24px, 8vh) 16px 24px;
+    background: rgba(22, 12, 12, .58);
+    backdrop-filter: blur(5px);
+}
+
+.global-search-dialog {
+    position: relative;
+    width: min(100%, 580px);
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: clamp(24px, 5vw, 40px);
+    border: 1px solid rgba(255, 255, 255, .75);
+    border-radius: 20px;
+    background: #fffdfb;
+    box-shadow: 0 24px 70px rgba(27, 12, 12, .28);
+}
+
+.global-search-dialog h2 {
+    margin: 8px 44px 8px 0;
+    color: #681419;
+    font-size: clamp(22px, 5vw, 30px);
+}
+
+.global-search-dialog > p {
+    margin: 0 0 22px;
+    color: #6b5d58;
+}
+
+.global-search-dialog form > label {
+    display: block;
+    margin-bottom: 7px;
+    color: #3f3531;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.global-search-form-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+}
+
+.global-search-form-row input {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 13px;
+    border: 1px solid #d8ccc7;
+    border-radius: 10px;
+    background: #fff;
+    color: #2f2926;
+    font: inherit;
+}
+
+.global-search-form-row .btn {
+    min-height: 48px;
+    white-space: nowrap;
+}
+
+.global-search-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: inline-grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 50%;
+    background: #f8edeb;
+    color: #681419;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.global-search-message {
+    min-height: 20px;
+    margin: 8px 0 0;
+    color: #b42318;
+    font-size: 13px;
+}
+
+.global-search-results[hidden] {
+    display: none !important;
+}
+
+.global-search-results {
+    display: grid;
+    gap: 16px;
+    max-height: 44vh;
+    overflow-y: auto;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #eadfda;
+}
+
+.global-search-result-section {
+    display: grid;
+    gap: 8px;
+}
+
+.global-search-result-section h3 {
+    margin: 0 0 2px;
+    color: #681419;
+    font-size: 15px;
+}
+
+.global-search-result {
+    display: grid;
+    gap: 4px;
+    padding: 11px 12px;
+    border: 1px solid #eee3df;
+    border-radius: 11px;
+    background: #fff;
+    color: #342c29;
+    text-decoration: none;
+}
+
+.global-search-result:hover,
+.global-search-result:focus-visible {
+    border-color: #b97878;
+    background: #fff8f6;
+}
+
+.global-search-result-kind {
+    color: #801c23;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.global-search-result strong {
+    font-size: 14px;
+}
+
+.global-search-result-snippet {
+    color: #6b5d58;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.global-search-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    color: #801c23;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.global-search-all:hover {
+    text-decoration: underline;
+}
+
+.global-search-no-results,
+.global-search-loading {
+    margin: 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: #fff8f6;
+    color: #5b4b46;
+    font-size: 14px;
+}
+
+body.global-search-open {
+    overflow: hidden;
+}
+
+@media (max-width: 767px) {
+    .global-search-trigger {
+        flex-basis: 44px;
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        border-radius: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .header-actions .language-switch {
+        display: none;
+    }
+}
+
+@media (max-width: 400px) {
+    .header-actions {
+        gap: 2px;
+    }
+
+    .global-search-trigger,
+    .header-actions .btn-login,
+    .header-actions .menu-toggle {
+        flex-basis: 40px;
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+    }
+
+    .global-search-form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .global-search-form-row .btn {
+        width: 100%;
+    }
+}
 /* =========================
    LOGIN MODAL
 ========================= */
@@ -1963,13 +2248,17 @@ a:focus-visible {
 .login-modal {
     box-sizing: border-box;
     padding: 20px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    align-items: safe center;
 }
 
 .login-box {
     box-sizing: border-box;
     max-width: 420px;
-    max-height: calc(100dvh - 40px);
-    padding: 24px 30px;
+    min-width: 0;
+    max-height: calc(100dvh - 24px);
+    padding: clamp(20px, 6vw, 30px);
     border-radius: 16px;
 }
 
@@ -2047,65 +2336,6 @@ a:focus-visible {
 #registerForm input:focus {
     border-color: #0c3931;
 }
-/* FIX REGISTER MODAL SIZE */
-
-#registerModal .login-box {
-    max-width: 440px;
-    padding: 22px 28px;
-    max-height: calc(100dvh - 40px);
-    overflow-y: auto;
-}
-
-#registerModal .login-brand {
-    margin-bottom: 10px;
-}
-
-#registerModal .login-brand i {
-    font-size: 26px;
-    margin-bottom: 4px;
-}
-
-#registerModal .login-brand h2 {
-    font-size: 24px;
-    margin: 0;
-}
-
-#registerModal .login-brand p {
-    font-size: 9px;
-    margin: 4px 0;
-}
-
-#registerModal .login-box > h2 {
-    font-size: 21px;
-    margin-bottom: 5px;
-}
-
-#registerModal .login-box > p {
-    font-size: 13px;
-    margin-bottom: 14px;
-}
-
-#registerForm label {
-    font-size: 13px;
-    margin-bottom: 4px;
-}
-
-#registerForm input {
-    padding: 9px 12px;
-    margin-bottom: 10px;
-    font-size: 13px;
-}
-
-#registerModal .login-submit {
-    padding: 11px;
-    font-size: 14px;
-}
-
-#registerModal .login-register {
-    margin-top: 12px;
-    font-size: 13px;
-}
-
 /* =================================
    CUSTOMER FEEDBACK
 ================================= */
@@ -3348,29 +3578,29 @@ a:focus-visible {
     color: #f5d98b;
 }
 
-#loginModal h2,
-#registerModal h2 {
+#loginModal h2 {
     color: #a6192e;
     font-weight: 700;
     text-align: center;
 }
 
-#loginModal label,
-#registerModal label {
+#loginModal label {
     color: #70202b;
     font-weight: 600;
 }
 
-#loginModal input,
-#registerModal input {
+#loginModal input {
     background: #fffcf6;
     border: 1px solid #e4d2ad;
     border-radius: 10px;
     padding: 13px;
+    min-height: 46px;
+    font-size: 16px;
+    box-sizing: border-box;
+    width: 100%;
 }
 
-#loginModal input:focus,
-#registerModal input:focus {
+#loginModal input:focus {
     outline: none;
     border-color: #d4af37;
     box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
@@ -3402,22 +3632,69 @@ a:focus-visible {
 }
 /* TET 2027 - ACCOUNT MODAL */
 
-#closeLogin,
-#closeRegister {
+#closeLogin {
     color: #a6192e;
     transition: all 0.3s ease;
 }
 
-#closeLogin:hover,
-#closeRegister:hover {
+#closeLogin:hover {
     color: #d4af37;
     transform: rotate(90deg);
 }
 
-#loginModal input:-webkit-autofill,
-#registerModal input:-webkit-autofill {
+#loginModal input:-webkit-autofill {
     -webkit-box-shadow: 0 0 0 1000px #fffcf6 inset;
     -webkit-text-fill-color: #333333;
+}
+
+.account-panel:not([hidden]) {
+    animation: account-panel-enter 180ms ease-out;
+}
+
+.account-switch {
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 0;
+    background: transparent;
+    color: #a6192e;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.account-switch:hover {
+    color: #781323;
+    text-decoration: underline;
+}
+
+.required-mark {
+    color: #c62828;
+    font-weight: 700;
+}
+
+.login-close {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+}
+
+@keyframes account-panel-enter {
+    from {
+        opacity: 0;
+        transform: translateY(7px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .account-panel:not([hidden]) {
+        animation: none;
+    }
 }
 /* =================================
    TET 2027 - CUSTOMER FEEDBACK
