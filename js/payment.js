@@ -28,7 +28,7 @@ function saveOrderHistory(order) {
 
 document.addEventListener("DOMContentLoaded", () => {
   const voucherBox = document.getElementById("teavento-voucher-box");
-  const targetContainer = voucherBox || document.querySelector("form");
+  const targetContainer = voucherBox || document.getElementById("bookingForm");
   if (!targetContainer || document.getElementById("teavento-payment-box")) return;
 
   // Khung chọn cổng thanh toán gắn ngay dưới Voucher

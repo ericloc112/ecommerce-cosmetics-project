@@ -16,7 +16,7 @@
     <header class="header"><div class="container header-content">
         <a href="index.html" class="logo"><i class="fa-solid fa-mug-hot"></i><div><h1>TEAVENTO</h1><span>ELEVATE EVERY EVENT</span></div></a>
         <nav class="navigation" id="navigation">
-            <a href="index.html">Trang chủ</a><a href="pages/about/index.html">Giới thiệu</a><a href="pages/services/index.html">Dịch vụ</a><a href="pages/products/index.html">Danh mục sản phẩm</a><a href="pages/booking/index.html">Đặt tiệc</a><a href="pages/orders/history/index.html" aria-current="page">Lịch sử đặt tiệc</a><a href="pages/contact/index.html">Liên hệ</a>
+            <a href="index.html">Trang chủ</a><a href="pages/about/index.html">Giới thiệu</a><a href="pages/services/index.html">Dịch vụ</a><a href="pages/orders/history/index.html" aria-current="page">Lịch sử đặt tiệc</a><a href="pages/contact/index.html">Liên hệ</a>
         </nav>
         <div class="header-actions"><a href="pages/booking/index.html" class="btn btn-primary">Đặt tiệc ngay</a><button type="button" class="menu-toggle" id="menuToggle" aria-label="Mở menu" aria-controls="navigation" aria-expanded="false"><i class="fa-solid fa-bars"></i></button></div>
     </div></header>
@@ -26,13 +26,20 @@
                 <div class="section-heading">
                     <span class="section-label">YOUR BOOKINGS</span>
                     <h2>Lịch sử đặt tiệc</h2>
-                    <p>Phiên bản hiện tại lưu lịch sử mô phỏng trên trình duyệt. Màn hình riêng này sẽ là điểm tích hợp cho lịch sử đơn hàng từ API sau này.</p>
-                    <a href="index.html#history" class="btn btn-primary">Xem lịch sử hiện tại</a>
+                    <p>Theo dõi các đơn đặt tiệc thuộc tài khoản của bạn.</p>
                 </div>
+                <p id="orderHistoryStatus" role="status" aria-live="polite">Đang tải lịch sử đặt tiệc...</p>
+                <div id="orderHistoryList" class="booking-history" aria-live="polite"></div>
+                <section id="legacyHistorySection" class="legacy-history" hidden>
+                    <h3>Yêu cầu đã lưu trên trình duyệt</h3>
+                    <p>Các yêu cầu cũ chỉ hiển thị nếu email khớp với tài khoản hiện tại.</p>
+                    <div id="legacyHistoryList" class="booking-history"></div>
+                </section>
             </div>
         </section>
     </main>
     <footer class="footer"><div class="container footer-bottom"><p>© 2027 TEAVENTO. All rights reserved.</p><a href="index.html">Về trang chủ</a></div></footer>
     <script src="js/navigation.js" defer></script>
+    <script src="js/orders-history.js" defer></script>
 </body>
 </html>
