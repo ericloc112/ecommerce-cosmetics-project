@@ -11,6 +11,123 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        .tv-filter-panel {
+            background: #fffdf9;
+            border: 1px solid rgba(139, 30, 36, 0.16);
+            border-radius: 14px;
+            padding: 16px;
+            margin: 20px 0 14px;
+            display: grid;
+            gap: 12px;
+        }
+        .tv-filter-row {
+            display: grid;
+            grid-template-columns: 2.2fr 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: center;
+        }
+        .tv-filter-row-sub {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .tv-price-range-inputs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .tv-filter-panel input,
+        .tv-filter-panel select {
+            padding: 10px 12px;
+            border: 1px solid #d6cfc7;
+            border-radius: 8px;
+            background: #fff;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        .tv-price-range-inputs input {
+            width: 130px;
+        }
+        .tv-check-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid #d6cfc7;
+            background: #fff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .tv-active-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .tv-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #8b1e24;
+            color: #fff;
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: 12.5px;
+        }
+        .tv-chip button {
+            background: none;
+            border: 0;
+            color: inherit;
+            font-size: 15px;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+        }
+        .tv-recent-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 14px;
+            font-size: 13px;
+            color: #5b5550;
+        }
+        .tv-recent-btn {
+            border: 1px solid #e2d9ce;
+            background: #fff;
+            color: #3f2e26;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .catalog-meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            color: #4b5563;
+            font-size: 14px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        @media (max-width: 900px) {
+            .tv-filter-row {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 600px) {
+            .tv-filter-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
     <header class="header">
@@ -20,7 +137,6 @@
                 <a href="index.html">Trang chủ</a>
                 <a href="pages/about/index.html">Giới thiệu</a>
                 <a href="pages/services/index.html">Dịch vụ</a>
-                <a href="pages/orders/history/index.html">Lịch sử đặt tiệc</a>
                 <a href="pages/orders/history/index.html">Lịch sử đặt tiệc</a>
                 <a href="pages/contact/index.html">Liên hệ</a>
             </nav>
@@ -36,9 +152,53 @@
                 <div class="section-heading">
                     <span class="section-label">TEAVENTO CATALOG</span>
                     <h2>Danh mục sản phẩm</h2>
-                    <p>Mỗi nhóm được đặt trong thư mục riêng để dễ sao lưu, quản lý dữ liệu và kết nối API sau này.</p>
+                    <p>Tìm kiếm đa tiêu chí theo tên gói, món lẻ, danh mục, khoảng giá, quy mô khách và thứ tự hiển thị.</p>
                 </div>
-                <p id="catalog-status" role="status" aria-live="polite">Đang tải danh mục...</p>
+
+                <div class="tv-filter-panel" id="catalog-filter-bar">
+                    <div class="tv-filter-row">
+                        <input type="search" id="catalog-search-input" placeholder="Tìm gói Tea Break, Finger Food, món lẻ, mô tả..." autocomplete="off">
+                        <select id="catalog-category-select" aria-label="Chọn danh mục">
+                            <option value="all">Tất cả danh mục</option>
+                        </select>
+                        <select id="catalog-price-range" aria-label="Mốc giá nhanh">
+                            <option value="all">Mọi mức giá</option>
+                            <option value="under-100">Dưới 100.000đ</option>
+                            <option value="100-300">100.000đ – 300.000đ</option>
+                            <option value="over-300">Trên 300.000đ</option>
+                        </select>
+                        <select id="catalog-sort-select" aria-label="Sắp xếp">
+                            <option value="default">Sắp xếp: Nổi bật</option>
+                            <option value="price-asc">Giá: Thấp → Cao</option>
+                            <option value="price-desc">Giá: Cao → Thấp</option>
+                            <option value="guests-asc">Tối thiểu: Ít khách nhất</option>
+                        </select>
+                        <button type="button" id="catalog-reset-btn" class="btn btn-outline">Đặt lại</button>
+                    </div>
+
+                    <div class="tv-filter-row-sub">
+                        <div class="tv-price-range-inputs">
+                            <span>Khoảng giá (đ):</span>
+                            <input type="number" id="catalog-min-price" min="0" step="1000" placeholder="Từ">
+                            <span>–</span>
+                            <input type="number" id="catalog-max-price" min="0" step="1000" placeholder="Đến">
+                            <input type="number" id="catalog-guests-input" min="1" step="1" placeholder="Số khách" style="width:110px;">
+                        </div>
+                        <label class="tv-check-pill">
+                            <input type="checkbox" id="catalog-featured-only">
+                            <span>Chỉ gói nổi bật</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="tv-recent-row" id="catalog-recent-row" hidden></div>
+                <div class="tv-active-chips" id="catalog-active-chips"></div>
+
+                <div class="catalog-meta-row">
+                    <p id="catalog-status" role="status" aria-live="polite" style="margin:0;">Đang tải danh mục...</p>
+                    <span id="catalog-count"></span>
+                </div>
+
                 <div id="catalog-categories" class="category-tabs" style="margin-bottom:20px;"></div>
                 <div id="catalog-grid" class="service-grid"></div>
             </div>
