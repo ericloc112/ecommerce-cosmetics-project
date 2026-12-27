@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="title description">
+  <title id="title">Tet family hot pot catering</title>
+  <desc id="description">An original illustration of a steaming hot pot with seasonal vegetables and a warm Tet color palette.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff5df"/>
+      <stop offset="1" stop-color="#f8d9b2"/>
+    </linearGradient>
+    <linearGradient id="pot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a52620"/>
+      <stop offset="1" stop-color="#651b1b"/>
+    </linearGradient>
+    <linearGradient id="soup" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6a43b"/>
+      <stop offset="1" stop-color="#a84a26"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#background)"/>
+  <circle cx="480" cy="275" r="220" fill="#fffaf0" opacity=".66"/>
+  <path d="M92 486h776" stroke="#ad762f" stroke-width="8" stroke-linecap="round" opacity=".55"/>
+  <path d="M384 156c-28-34 28-43 0-78m91 78c-28-34 28-43 0-78m91 78c-28-34 28-43 0-78" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" opacity=".88"/>
+  <path d="M305 260h350l-31 172c-8 43-43 73-87 73h-114c-44 0-79-30-87-73z" fill="url(#pot)" stroke="#6b2820" stroke-width="10"/>
+  <ellipse cx="480" cy="261" rx="187" ry="43" fill="#54211d"/>
+  <ellipse cx="480" cy="253" rx="166" ry="31" fill="url(#soup)" stroke="#e5b55c" stroke-width="8"/>
+  <path d="M372 252c21-26 48-27 67 0m18-6c23-28 55-24 70 4m-193-8c11-15 24-19 40-15m160 13c14-19 28-19 43-12" fill="none" stroke="#fff0bd" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="401" cy="242" r="12" fill="#7eaa52"/>
+  <circle cx="548" cy="254" r="13" fill="#7eaa52"/>
+  <circle cx="475" cy="244" r="10" fill="#f3d37c"/>
+  <path d="M340 291c31 14 62 14 92 0m96 0c31 14 62 14 92 0" fill="none" stroke="#e9b55d" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+  <path d="M351 466h258l21 32H330z" fill="#7b3022"/>
+  <path d="M404 497h152l-15 28H419z" fill="#4a2822"/>
+  <path d="M247 294h63m340 0h63" stroke="#8b3924" stroke-width="22" stroke-linecap="round"/>
+  <path d="M204 213c18-14 37-14 55 0m442 0c18-14 37-14 55 0" fill="none" stroke="#bd8a38" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="480" cy="383" r="21" fill="#d9a94f"/>
+  <path d="M469 383h22m-11-11v22" stroke="#8f3023" stroke-width="5" stroke-linecap="round"/>
+</svg>

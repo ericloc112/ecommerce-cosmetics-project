@@ -175,6 +175,50 @@ const fallbackServices = [
             { name: "Premium", price: 599000 },
             { name: "Luxury", price: 899000 }
         ]
+    },
+    {
+        id: "tet-bento-loc-xuan",
+        categorySlug: "lunch-box",
+        name: "Bento Lộc Xuân Văn Phòng",
+        image: "images/lunch-box.jpg",
+        description: "Hộp cơm đầu năm chia phần riêng cho từng khách, gồm cơm thơm, món mặn, rau củ, món Tết và trái cây; phù hợp buổi họp khai xuân tại văn phòng.",
+        minimum: 10,
+        leadTime: "24 giờ",
+        unit: "khách",
+        menu: [
+            "Cơm gạo thơm",
+            "Gà nướng mật ong",
+            "Rau củ theo mùa",
+            "Dưa món",
+            "Trái cây tráng miệng"
+        ],
+        packages: [
+            { name: "Basic", price: 129000, description: "Cơm gạo thơm, gà nướng mật ong, rau củ, dưa món và trái cây." },
+            { name: "Premium", price: 169000, description: "Thêm món cuốn khai vị và canh nóng theo mùa." },
+            { name: "Luxury", price: 219000, description: "Thêm món cá, món cuốn cao cấp và trái cây tuyển chọn." }
+        ]
+    },
+    {
+        id: "tet-hotpot-sum-vay",
+        categorySlug: "buffet",
+        name: "Lẩu Tết Sum Vầy",
+        image: "images/tet-hotpot.svg",
+        description: "Tiệc lẩu tại bàn với nước dùng nấu mới, thịt và rau theo mùa; tạo trải nghiệm quây quần cho gia đình hoặc nhóm đồng nghiệp đầu xuân.",
+        minimum: 10,
+        leadTime: "48 giờ",
+        unit: "khách",
+        menu: [
+            "Nước lẩu gà nấm",
+            "Thịt bò và hải sản",
+            "Nấm, rau xanh và đậu hũ",
+            "Mì và bún tươi",
+            "Trái cây tráng miệng"
+        ],
+        packages: [
+            { name: "Basic", price: 289000, description: "Nước lẩu gà nấm, thịt bò, rau xanh, nấm và mì/bún." },
+            { name: "Premium", price: 369000, description: "Thêm hải sản chọn lọc, món khai vị và tráng miệng." },
+            { name: "Luxury", price: 469000, description: "Thêm hải sản cao cấp, bò tuyển chọn và phục vụ tại bàn." }
+        ]
     }
 ];
 
@@ -311,9 +355,9 @@ function renderServices(data = services) {
                     loading="lazy"
                 >
 
-                <span class="service-badge">
-                    TẾT 2027
-                </span>
+                ${service.badge
+                    ? `<span class="service-badge">${escapeHTML(service.badge)}</span>`
+                    : ""}
 
             </div>
 
@@ -1596,6 +1640,7 @@ async function loadHomepageDatabase() {
                 minimum: Number(service.min_guests || 1),
                 leadTime: service.lead_time_hours ? `${service.lead_time_hours} giờ` : "48 giờ",
                 unit: service.unit || "khách",
+                badge: service.tag || "",
                 menu: linkedProducts.map((product) => product.name),
                 packages: [{ name: "Tiêu chuẩn", price: Number(service.price_per_guest || 0) }]
             };
