@@ -1,0 +1,7 @@
+{
+    "recommendations": [
+        "reswob.nuget-package-manager",
+        "aliasadidev.nugetpackagemanagergui",
+        "patcx.vscode-nuget-gallery"
+    ]
+}

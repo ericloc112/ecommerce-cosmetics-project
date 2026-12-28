@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "dgSpecHash": "i50it+znnMQ=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\nguyen.nguyen\\Downloads\\Clone Prj1\\ecommerce-cosmetics-project\\ecommerce-cosmetics-project\\ecommerce-cosmetics-project.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\nguyen.nguyen\\.nuget\\packages\\microsoft.aspnetcore.http.abstractions\\2.1.1\\microsoft.aspnetcore.http.abstractions.2.1.1.nupkg.sha512",
+    "C:\\Users\\nguyen.nguyen\\.nuget\\packages\\microsoft.aspnetcore.http.features\\2.1.1\\microsoft.aspnetcore.http.features.2.1.1.nupkg.sha512",
+    "C:\\Users\\nguyen.nguyen\\.nuget\\packages\\microsoft.extensions.primitives\\2.1.1\\microsoft.extensions.primitives.2.1.1.nupkg.sha512",
+    "C:\\Users\\nguyen.nguyen\\.nuget\\packages\\vnpay.net\\8.5.0\\vnpay.net.8.5.0.nupkg.sha512"
+  ],
+  "logs": []
+}
