@@ -210,30 +210,27 @@ async function loadBookingServices() {
                 service.name.trim()
             )
             .map(service => {
-                const apiPackages = Array.isArray(service.metadata?.packages)
-                    ? service.metadata.packages
+                const rawPackages = Array.isArray(service.packages)
+                    ? service.packages
+                    : Array.isArray(service.metadata?.packages)
+                        ? service.metadata.packages
+                        : [];
+                const apiPackages = rawPackages
                         .filter(item =>
                             item &&
                             item.id != null &&
                             String(item.id).trim() &&
-                            typeof item.name === "string" &&
-                            item.name.trim() &&
+                            typeof (item.package_name || item.name) === "string" &&
+                            (item.package_name || item.name).trim() &&
                             Number.isFinite(Number(item.price)) &&
                             Number(item.price) >= 0
                         )
                         .map(item => ({
                             id: item.id == null ? null : String(item.id),
-                            name: item.name.trim(),
+                            name: (item.package_name || item.name).trim(),
                             price: Number(item.price),
                             description: item.description || ""
-                        }))
-                    : [];
-                const servicePrice = Number(service.price_per_guest);
-                const packages = apiPackages.length
-                    ? apiPackages
-                    : Number.isFinite(servicePrice) && servicePrice > 0
-                    ? [{ id: null, name: "Tiêu chuẩn", price: servicePrice, description: "" }]
-                    : [];
+                        }));
 
                 return {
                     id: String(service.id),
@@ -241,7 +238,7 @@ async function loadBookingServices() {
                     minimum: Number(service.min_guests || 1),
                     unit: service.unit || "khách",
                     leadTimeHours: Number(service.lead_time_hours || 24),
-                    packages
+                    packages: apiPackages
                 };
             })
             .filter(service => service.packages.length > 0);
@@ -309,8 +306,10 @@ function populateServices() {
 function populatePackages() {
     const service = getService(serviceSelect.value);
 
-    packageSelect.innerHTML =
-        '<option value="">-- Chọn gói tiệc --</option>';
+    packageSelect.replaceChildren(
+        new Option("-- Chọn gói tiệc --", "")
+    );
+    packageSelect.value = "";
     packageSelect.disabled = true;
 
     if (!service) {
