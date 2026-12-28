@@ -182,7 +182,7 @@ async function loadBookingServices() {
     packageSelect.replaceChildren(new Option("Đang chờ danh sách dịch vụ...", ""));
 
     try {
-        const servicesResponse = await fetch("/api/services", {
+        const servicesResponse = await fetch(window.teaventoApiUrl("/api/services"), {
             credentials: "include"
         });
         let serviceData;
@@ -248,7 +248,7 @@ async function loadBookingServices() {
         }
 
         try {
-            const productsResponse = await fetch("/api/products", {
+            const productsResponse = await fetch(window.teaventoApiUrl("/api/products"), {
                 credentials: "include"
             });
             const productData = await productsResponse.json();
