@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function readResponse(response) {
     const result = await response.json();
     if (response.status === 401) {
-      window.location.assign("/?login=required&next=profile");
+      window.location.assign(window.teaventoPageUrl("?login=required&next=profile"));
       throw new Error("Phiên đăng nhập đã hết hạn.");
     }
     if (!response.ok) throw new Error(result.error || "Yêu cầu không thành công.");
@@ -121,7 +121,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     showStatus("Đang lưu hồ sơ...");
 
     try {
-      const response = await fetch("/api/profile", {
+      const response = await window.teaventoApiFetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -143,16 +143,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("profile-logout").addEventListener("click", async () => {
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
+      const response = await window.teaventoApiFetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Không thể đăng xuất. Vui lòng thử lại.");
-      window.location.assign("/");
+      window.location.assign(window.teaventoPageUrl(""));
     } catch (error) {
       showStatus(error.message || "Không thể kết nối máy chủ.", true);
     }
   });
 
   try {
-    const response = await fetch("/api/profile");
+    const response = await window.teaventoApiFetch("/api/profile");
     const result = await readResponse(response);
     fillProfile(result.profile);
     showStatus("");
@@ -162,7 +162,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const ordersStatus = document.getElementById("orders-status");
   try {
-    const response = await fetch("/api/orders");
+    const response = await window.teaventoApiFetch("/api/orders");
     const result = await readResponse(response);
     renderOrders(result.orders);
     ordersStatus.textContent = "";

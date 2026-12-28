@@ -7,7 +7,7 @@ const TEAVENTO_MENU_ENDPOINTS = {
 async function fetchFirstAvailable(endpoints) {
   for (const url of endpoints) {
     try {
-      const res = await fetch(url, { credentials: "include" });
+      const res = await window.teaventoApiFetch(url);
       if (!res.ok) continue;
       const data = await res.json();
       if (Array.isArray(data)) return data;

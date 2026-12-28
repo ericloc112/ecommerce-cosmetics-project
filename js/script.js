@@ -176,50 +176,6 @@ const fallbackServices = [
             { name: "Luxury", price: 899000 }
         ]
     },
-    {
-        id: "tet-bento-loc-xuan",
-        categorySlug: "lunch-box",
-        name: "Bento Lộc Xuân Văn Phòng",
-        image: "images/lunch-box.jpg",
-        description: "Hộp cơm đầu năm chia phần riêng cho từng khách, gồm cơm thơm, món mặn, rau củ, món Tết và trái cây; phù hợp buổi họp khai xuân tại văn phòng.",
-        minimum: 10,
-        leadTime: "24 giờ",
-        unit: "khách",
-        menu: [
-            "Cơm gạo thơm",
-            "Gà nướng mật ong",
-            "Rau củ theo mùa",
-            "Dưa món",
-            "Trái cây tráng miệng"
-        ],
-        packages: [
-            { name: "Basic", price: 129000, description: "Cơm gạo thơm, gà nướng mật ong, rau củ, dưa món và trái cây." },
-            { name: "Premium", price: 169000, description: "Thêm món cuốn khai vị và canh nóng theo mùa." },
-            { name: "Luxury", price: 219000, description: "Thêm món cá, món cuốn cao cấp và trái cây tuyển chọn." }
-        ]
-    },
-    {
-        id: "tet-hotpot-sum-vay",
-        categorySlug: "buffet",
-        name: "Lẩu Tết Sum Vầy",
-        image: "images/tet-hotpot.svg",
-        description: "Tiệc lẩu tại bàn với nước dùng nấu mới, thịt và rau theo mùa; tạo trải nghiệm quây quần cho gia đình hoặc nhóm đồng nghiệp đầu xuân.",
-        minimum: 10,
-        leadTime: "48 giờ",
-        unit: "khách",
-        menu: [
-            "Nước lẩu gà nấm",
-            "Thịt bò và hải sản",
-            "Nấm, rau xanh và đậu hũ",
-            "Mì và bún tươi",
-            "Trái cây tráng miệng"
-        ],
-        packages: [
-            { name: "Basic", price: 289000, description: "Nước lẩu gà nấm, thịt bò, rau xanh, nấm và mì/bún." },
-            { name: "Premium", price: 369000, description: "Thêm hải sản chọn lọc, món khai vị và tráng miệng." },
-            { name: "Luxury", price: 469000, description: "Thêm hải sản cao cấp, bò tuyển chọn và phục vụ tại bàn." }
-        ]
-    }
 ];
 
 let services = [];
@@ -788,7 +744,7 @@ function selectService(id, packageName, packageId = null) {
             packageId: selectedPackage.id ?? null,
             packageName
         }));
-        window.location.assign("/pages/booking/index.html");
+        window.location.assign(window.teaventoPageUrl("pages/booking/index.html"));
         return;
     }
 
@@ -1424,7 +1380,7 @@ $("contactForm").addEventListener("submit", async event => {
     $("contactStatus").textContent = "Đang gửi yêu cầu...";
 
     try {
-        const response = await fetch("/api/contact/consultation", {
+        const response = await window.teaventoApiFetch("/api/contact/consultation", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1599,7 +1555,7 @@ backToTop.addEventListener("click", () => {
 
 async function loadHomepageDatabase() {
     try {
-        const servicesResponse = await fetch("/api/services", { credentials: "include" });
+        const servicesResponse = await window.teaventoApiFetch("/api/services");
         const servicesPayload = await servicesResponse.json();
         if (!servicesResponse.ok) {
             throw new Error(servicesPayload.error || "Không thể tải danh sách dịch vụ.");
@@ -1620,7 +1576,7 @@ async function loadHomepageDatabase() {
 
         let products = [];
         try {
-            const productsResponse = await fetch("/api/products", { credentials: "include" });
+            const productsResponse = await window.teaventoApiFetch("/api/products");
             const productsPayload = await productsResponse.json();
             if (!productsResponse.ok) {
                 throw new Error(productsPayload.error || "Không tải được danh sách món ăn.");
@@ -1876,7 +1832,7 @@ async function initializeAccount() {
                 : "");
             return;
         }
-        window.location.assign("/pages/profile/index.html");
+        window.location.assign(window.teaventoPageUrl("pages/profile/index.html"));
     });
     $("closeLogin").addEventListener("click", closeAccountModal);
     $("showRegister").addEventListener("click", () => switchAccountMode("register"));
@@ -1899,7 +1855,7 @@ async function initializeAccount() {
         showMessage(message, "Đang kiểm tra tài khoản...", false);
 
         try {
-            const response = await fetch("/api/auth/login", {
+            const response = await window.teaventoApiFetch("/api/auth/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -1919,7 +1875,7 @@ async function initializeAccount() {
                     showMessage(message, "Chỉ tài khoản khách hàng mới được tiếp tục quy trình này.");
                     return;
                 }
-                window.location.assign(`/${returnTo}`);
+                window.location.assign(window.teaventoPageUrl(returnTo));
                 return;
             }
             if (
@@ -1927,17 +1883,17 @@ async function initializeAccount() {
                 typeof user.username === "string" &&
                 user.username.toLowerCase().startsWith("admin")
             ) {
-                window.location.assign("/pages/admin/index.html");
+                window.location.assign(window.teaventoPageUrl("pages/admin/index.html"));
                 return;
             }
             if (new URLSearchParams(window.location.search).get("login") === "required") {
                 const next = new URLSearchParams(window.location.search).get("next");
                 if (next === "profile" && user.role === "customer") {
-                    window.location.assign("/pages/profile/index.html");
+                    window.location.assign(window.teaventoPageUrl("pages/profile/index.html"));
                     return;
                 }
                 if ((next === "admin" || !next) && user.role === "admin") {
-                    window.location.assign("/pages/admin/index.html");
+                    window.location.assign(window.teaventoPageUrl("pages/admin/index.html"));
                     return;
                 }
                 showMessage(message, "Tài khoản này không có quyền truy cập trang được yêu cầu.");
@@ -2009,7 +1965,7 @@ async function initializeAccount() {
         showMessage(registerMessage, "Đang tạo tài khoản...", false);
 
         try {
-            const response = await fetch("/api/auth/register", {
+            const response = await window.teaventoApiFetch("/api/auth/register", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ username, full_name: fullName, email, phone, password })
@@ -2029,7 +1985,7 @@ async function initializeAccount() {
 
     if (window.location.protocol !== "file:") {
         try {
-            const response = await fetch("/api/auth/session");
+            const response = await window.teaventoApiFetch("/api/auth/session");
             if (response.ok) {
                 const result = await response.json();
                 user = result.user;
@@ -2041,7 +1997,7 @@ async function initializeAccount() {
     update();
     const returnTo = getLoginReturnPath();
     if (returnTo && user?.role === "customer") {
-        window.location.replace(`/${returnTo}`);
+        window.location.replace(window.teaventoPageUrl(returnTo));
         return;
     }
     if (new URLSearchParams(window.location.search).get("login") === "required") {

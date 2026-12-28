@@ -167,7 +167,7 @@
 
     async function loadHistory() {
         try {
-            const sessionResponse = await fetch("/api/auth/session", {
+            const sessionResponse = await window.teaventoApiFetch("/api/auth/session", {
                 credentials: "include"
             });
             if (!sessionResponse.ok) {
@@ -186,7 +186,7 @@
                 return;
             }
 
-            const ordersResponse = await fetch("/api/orders", {
+            const ordersResponse = await window.teaventoApiFetch("/api/orders", {
                 credentials: "include"
             });
             const result = await ordersResponse.json();

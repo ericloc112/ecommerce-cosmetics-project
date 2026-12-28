@@ -76,7 +76,7 @@ async function adminRequest(url, options = {}) {
 
   let response;
   try {
-    response = await fetch(url, { ...options, headers });
+    response = await window.teaventoApiFetch(url, { ...options, headers });
   } catch {
     throw new Error("Không thể kết nối máy chủ quản trị.");
   }
@@ -92,7 +92,7 @@ async function adminRequest(url, options = {}) {
   }
 
   if (response.status === 401) {
-    window.location.assign("/?login=required&next=admin");
+    window.location.assign(window.teaventoPageUrl("?login=required&next=admin"));
     throw new Error("Phiên quản trị đã hết hạn.");
   }
   if (!response.ok) throw new Error(result.error || "Yêu cầu không thành công.");
@@ -202,7 +202,7 @@ function computeCategoryCounts(services) {
 
 async function loadSessionBadge() {
   try {
-    const res = await fetch("/api/auth/session");
+    const res = await window.teaventoApiFetch("/api/auth/session");
     if (!res.ok) return;
     const data = await res.json();
     adminState.currentRole = data.user?.role || null;
@@ -1016,7 +1016,7 @@ function openServiceDrawer(service = null) {
     try {
       const formData = new FormData();
       formData.append("image", file);
-      const response = await fetch("/api/admin/upload-image", { method: "POST", body: formData, credentials: "include" });
+      const response = await window.teaventoApiFetch("/api/admin/upload-image", { method: "POST", body: formData });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Không thể tải ảnh.");
       urlInput.value = result.url;
@@ -1481,7 +1481,7 @@ document.addEventListener("DOMContentLoaded", () => {
     formData.append("image", file);
     setStatus("products-status", "Đang tải ảnh lên...");
     try {
-      const response = await fetch("/api/admin/upload-image", { method: "POST", body: formData, credentials: "include" });
+      const response = await window.teaventoApiFetch("/api/admin/upload-image", { method: "POST", body: formData });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Không thể tải ảnh.");
       document.getElementById("product-image").value = result.url;
@@ -1686,7 +1686,7 @@ document.addEventListener("DOMContentLoaded", () => {
     button.disabled = true;
     try {
       await adminRequest("/api/auth/logout", { method: "POST" });
-      window.location.assign("/");
+      window.location.assign(window.teaventoPageUrl(""));
     } catch (error) {
       setStatus("admin-status", error.message, true);
       button.disabled = false;

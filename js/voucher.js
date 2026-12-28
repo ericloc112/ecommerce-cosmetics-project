@@ -70,51 +70,9 @@ document.addEventListener("DOMContentLoaded", () => {
     subtotalPreview.textContent = `Tạm tính theo báo giá hiện tại: ${formatVoucherAmount(getCurrentQuoteTotal())}`;
   }
 
-  function calculateVoucher(voucher, subtotal) {
-    if (!voucher) {
-      return { valid: false, message: "Vui lòng chọn voucher.", discount: 0 };
-    }
-
-    if (voucher.expiry_date < getLocalDateString()) {
-      return { valid: false, message: `Mã ${voucher.code} đã hết hạn.`, discount: 0 };
-    }
-
-    if (Number(voucher.used_count || 0) >= Number(voucher.usage_limit)) {
-      return { valid: false, message: `Mã ${voucher.code} đã hết lượt sử dụng.`, discount: 0 };
-    }
-
-    const minimumOrder = Number(voucher.min_order || 0);
-    if (subtotal < minimumOrder) {
-      return {
-        valid: false,
-        message: `Đơn tối thiểu ${formatVoucherAmount(minimumOrder)} mới được áp dụng mã ${voucher.code}.`,
-        discount: 0
-      };
-    }
-
-    let discount = voucher.type === "percent"
-      ? Math.round((subtotal * Number(voucher.value)) / 100)
-      : Number(voucher.value);
-
-    const maximumDiscount = Number(voucher.max_discount || 0);
-    if (voucher.type === "percent" && maximumDiscount > 0) {
-      discount = Math.min(discount, maximumDiscount);
-    }
-    discount = Math.min(discount, subtotal);
-
-    return {
-      valid: true,
-      voucher,
-      subtotal,
-      discount,
-      finalTotal: subtotal - discount,
-      message: `Áp dụng thành công mã ${voucher.code}: giảm ${formatVoucherAmount(discount)}.`
-    };
-  }
-
   async function loadVouchers() {
     try {
-      const response = await fetch("/api/vouchers");
+      const response = await window.teaventoApiFetch("/api/vouchers");
       if (!response.headers.get("content-type")?.includes("application/json")) {
         throw new Error("API voucher chưa được tải. Hãy khởi động lại server bằng `npm start`.");
       }
@@ -131,7 +89,8 @@ document.addEventListener("DOMContentLoaded", () => {
       vouchers.forEach((voucher) => {
         const option = new Option(voucher.code, voucher.code);
         const expired = voucher.expiry_date < getLocalDateString();
-        const exhausted = Number(voucher.used_count || 0) >= Number(voucher.usage_limit);
+        const exhausted = voucher.usage_limit != null &&
+          Number(voucher.used_count || 0) >= Number(voucher.usage_limit);
         const benefit = voucher.type === "percent"
           ? `${Number(voucher.value)}%`
           : formatVoucherAmount(voucher.value);
@@ -169,8 +128,9 @@ document.addEventListener("DOMContentLoaded", () => {
     feedback.textContent = "";
   });
 
-  applyButton.addEventListener("click", () => {
+  applyButton.addEventListener("click", async () => {
     const subtotal = getCurrentQuoteTotal();
+    const voucher = selectedVoucher();
     if (subtotal <= 0) {
       feedback.style.color = "#b91c1c";
       feedback.textContent = "Vui lòng chọn dịch vụ và số khách để có báo giá trước.";
@@ -179,22 +139,41 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const result = calculateVoucher(selectedVoucher(), subtotal);
-    if (!result.valid) {
+    if (!voucher) {
       feedback.style.color = "#b91c1c";
-      feedback.textContent = "✖ " + result.message;
+      feedback.textContent = "Vui lòng chọn voucher.";
       summary.style.display = "none";
       localStorage.removeItem("teavento_applied_voucher");
       return;
     }
 
-    feedback.style.color = "#15803d";
-    feedback.textContent = "✔ " + result.message;
-    summary.style.display = "block";
-    document.getElementById("v-sub").textContent = formatVoucherAmount(result.subtotal);
-    document.getElementById("v-disc").textContent = "-" + formatVoucherAmount(result.discount);
-    document.getElementById("v-final").textContent = formatVoucherAmount(result.finalTotal);
-    localStorage.setItem("teavento_applied_voucher", JSON.stringify(result));
+    applyButton.disabled = true;
+    try {
+      const response = await window.teaventoApiFetch("/api/vouchers/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: voucher.code, subtotal })
+      });
+      const result = await response.json();
+      if (!response.ok || result.valid !== true) {
+        throw new Error(result.error || "Không thể áp dụng voucher.");
+      }
+
+      feedback.style.color = "#15803d";
+      feedback.textContent = `✔ Áp dụng thành công mã ${result.voucher.code}: giảm ${formatVoucherAmount(result.discount)}.`;
+      summary.style.display = "block";
+      document.getElementById("v-sub").textContent = formatVoucherAmount(result.subtotal);
+      document.getElementById("v-disc").textContent = "-" + formatVoucherAmount(result.discount);
+      document.getElementById("v-final").textContent = formatVoucherAmount(result.finalTotal);
+      localStorage.setItem("teavento_applied_voucher", JSON.stringify(result));
+    } catch (error) {
+      feedback.style.color = "#b91c1c";
+      feedback.textContent = "✖ " + (error.message || "Không thể kết nối máy chủ để kiểm tra voucher.");
+      summary.style.display = "none";
+      localStorage.removeItem("teavento_applied_voucher");
+    } finally {
+      applyButton.disabled = false;
+    }
   });
 
   const totalPrice = document.getElementById("totalPrice");

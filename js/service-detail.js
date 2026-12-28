@@ -65,7 +65,7 @@ function extractProductsList(payload) {
 async function fetchProducts() {
   for (const endpoint of API_ENDPOINTS) {
     try {
-      const response = await fetch(endpoint, { credentials: "include" });
+      const response = await window.teaventoApiFetch(endpoint);
       if (!response.ok) continue;
       const payload = await response.json();
       const list = extractProductsList(payload)

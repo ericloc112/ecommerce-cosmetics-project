@@ -85,7 +85,7 @@ async function loadCatalog() {
   if (!status || !categoriesElement || !grid) return;
 
   try {
-    const response = await fetch("/api/catalog", { credentials: "include" });
+    const response = await window.teaventoApiFetch("/api/catalog");
     if (!response.ok) throw new Error("Không thể tải dữ liệu danh mục.");
     const payload = await response.json();
     const categories = Array.isArray(payload.categories) ? [...payload.categories] : [];

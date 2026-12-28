@@ -7,11 +7,33 @@ const bcrypt = require('bcryptjs')
 const nodemailer = require('nodemailer')
 const multer = require('multer')
 const { rateLimit } = require('express-rate-limit')
+const {
+  createMomoSignature,
+  createVnpayUrl,
+  verifyMomoCallback,
+  verifyVnpay
+} = require('./server/payment-gateways')
+const { calculateVoucherDiscount } = require('./server/vouchers')
 
 const app = express()
 const port = Number(process.env.PORT || 3000)
 const sessionDurationMs = 8 * 60 * 60 * 1000
 const sessions = new Map()
+
+function parseAllowedOrigins(value) {
+  return new Set(value.split(',').map((entry) => entry.trim()).filter(Boolean).map((entry) => {
+    let url
+    try {
+      url = new URL(entry)
+    } catch {
+      throw new Error(`Invalid CORS origin: ${entry}`)
+    }
+    if (!['http:', 'https:'].includes(url.protocol) || url.origin !== entry.replace(/\/$/, '')) {
+      throw new Error(`CORS entries must be origins without paths: ${entry}`)
+    }
+    return url.origin
+  }))
+}
 
 const STAFF_ROLES = new Set(['admin', 'manager', 'staff'])
 const ALLOWED_ROLES = new Set(['admin', 'manager', 'staff', 'customer'])
@@ -99,7 +121,7 @@ function setSessionCookie(res, token) {
   res.cookie('teavento_session', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     path: '/',
     maxAge: sessionDurationMs
   })
@@ -109,7 +131,7 @@ function clearSessionCookie(res) {
   res.clearCookie('teavento_session', {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     path: '/'
   })
 }
@@ -130,6 +152,77 @@ const registerRateLimit = rateLimit({
   handler: (_req, res) => res.status(429).json({ error: 'Bạn đã đăng ký quá nhiều lần. Vui lòng thử lại sau.' })
 })
 
+const paymentRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => res.status(429).json({ error: 'Bạn đã yêu cầu thanh toán quá nhiều lần. Vui lòng thử lại sau.' })
+})
+
+const voucherRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => res.status(429).json({ error: 'Bạn đã kiểm tra voucher quá nhiều lần. Vui lòng thử lại sau.' })
+})
+
+function formatVnpayDate(timestamp) {
+  const date = new Date(timestamp + 7 * 60 * 60 * 1000)
+  const pad = (value) => String(value).padStart(2, '0')
+  return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}` +
+    `${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}`
+}
+
+function parseUniqueVnpayQuery(originalUrl) {
+  const queryString = originalUrl.includes('?') ? originalUrl.slice(originalUrl.indexOf('?') + 1) : ''
+  const searchParams = new URLSearchParams(queryString)
+  const params = {}
+  for (const [key, value] of searchParams) {
+    if (Object.prototype.hasOwnProperty.call(params, key)) return null
+    params[key] = value
+  }
+  return params
+}
+
+function getPublicApiOrigin() {
+  const configuredUrl = process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL
+  if (!configuredUrl) return null
+  try {
+    const url = new URL(configuredUrl)
+    if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash ||
+      url.username || url.password) return null
+    return url.origin
+  } catch {
+    return null
+  }
+}
+
+function getFrontendOrderHistoryUrl(orderCode, paymentResult) {
+  const configuredUrl = process.env.FRONTEND_URL
+  if (!configuredUrl) return null
+  try {
+    const base = new URL(configuredUrl)
+    if (!['https:', 'http:'].includes(base.protocol) || base.search || base.hash ||
+      base.username || base.password ||
+      (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname))) {
+      return null
+    }
+    if (!base.pathname.endsWith('/')) base.pathname += '/'
+    const target = new URL('pages/orders/history/index.html', base)
+    target.searchParams.set('payment', paymentResult)
+    target.searchParams.set('order', orderCode)
+    return target
+  } catch {
+    return null
+  }
+}
+
+function getPaymentMode() {
+  return process.env.PAYMENT_MODE || (process.env.NODE_ENV === 'production' ? 'production' : 'sandbox')
+}
+
 async function startServer() {
   const supabaseUrl = process.env.SUPABASE_URL
   const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -143,7 +236,38 @@ async function startServer() {
     auth: { autoRefreshToken: false, persistSession: false }
   })
 
+  app.set('trust proxy', 1)
   app.use(express.json({ limit: '64kb' }))
+  const allowedOrigins = parseAllowedOrigins(process.env.CORS_ALLOWED_ORIGINS || '')
+  app.use((req, res, next) => {
+    res.vary('Origin')
+    const origin = req.get('Origin')
+    if (!origin) return next()
+
+    const sameOrigin = origin === `${req.protocol}://${req.get('host')}`
+    if (!sameOrigin && !allowedOrigins.has(origin)) {
+      return res.status(403).json({ error: 'Nguồn truy cập không được phép.' })
+    }
+
+    if (!sameOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', origin)
+      res.setHeader('Access-Control-Allow-Credentials', 'true')
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+    }
+    if (req.method === 'OPTIONS') return res.sendStatus(204)
+    next()
+  })
+
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
+  app.get('/api/health/supabase', async (_req, res) => {
+    const { error } = await supabase.from('categories').select('id', { head: true, count: 'exact' })
+    if (error) {
+      console.error('Supabase health check failed:', error.code || 'unknown')
+      return res.status(503).json({ status: 'unavailable', database: 'unavailable' })
+    }
+    return res.json({ status: 'ok', database: 'ok' })
+  })
 
   const imageUpload = multer({
     storage: multer.memoryStorage(),
@@ -1717,25 +1841,9 @@ async function startServer() {
       if (error) return res.status(500).json({ error: 'Không thể xác thực voucher lúc này.' })
       if (!data) return res.status(400).json({ error: 'Voucher không tồn tại hoặc đã bị tắt.' })
 
-      const currentDate = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
-      if (data.expiry_date < currentDate ||
-        (data.usage_limit != null && Number(data.used_count || 0) >= Number(data.usage_limit))) {
-        return res.status(400).json({ error: 'Voucher đã hết hạn hoặc hết lượt sử dụng.' })
-      }
-      if (subtotal < Number(data.min_order || 0)) {
-        return res.status(400).json({ error: 'Đơn hàng chưa đạt giá trị tối thiểu của voucher.' })
-      }
-
-      discountAmount = data.type === 'percent'
-        ? Math.round(subtotal * Number(data.value) / 100)
-        : Number(data.value)
-      if (data.type === 'percent' && Number(data.max_discount || 0) > 0) {
-        discountAmount = Math.min(discountAmount, Number(data.max_discount))
-      }
-      discountAmount = Math.min(discountAmount, subtotal)
-      if (!Number.isSafeInteger(discountAmount) || discountAmount < 0) {
-        return res.status(400).json({ error: 'Giá trị giảm của voucher không hợp lệ.' })
-      }
+      const voucherCalculation = calculateVoucherDiscount(data, subtotal)
+      if (!voucherCalculation.valid) return res.status(400).json({ error: voucherCalculation.error })
+      discountAmount = voucherCalculation.discount
       voucher = data
     }
 
@@ -1827,6 +1935,374 @@ async function startServer() {
 
     if (error) return res.status(500).json({ error: 'Không thể tải đơn hàng.' })
     return res.json({ orders })
+  })
+
+  app.get('/api/orders/:id', requireCustomer, async (req, res) => {
+    const orderId = parseRecordId(req.params.id)
+    if (!orderId) return res.status(400).json({ error: 'Mã đơn hàng không hợp lệ.' })
+    const { data: order, error } = await supabase
+      .from('orders')
+      .select(`
+        id, order_code, event_date, setup_time_slot, event_address, district,
+        guest_count, subtotal, discount_amount, total_amount, order_status,
+        payment_status, notes, created_at,
+        order_items(id, service_name, package_name, quantity, unit_price, line_total, customization)
+      `)
+      .eq('id', orderId)
+      .eq('account_id', req.customer.id)
+      .maybeSingle()
+    if (error) return res.status(500).json({ error: 'Không thể tải chi tiết đơn hàng.' })
+    if (!order) return res.status(404).json({ error: 'Không tìm thấy đơn hàng.' })
+    return res.json({ order })
+  })
+
+  async function persistPaymentResult(orderId, amount, paymentStatus) {
+    const { data: order, error: lookupError } = await supabase
+      .from('orders')
+      .select('id, order_code, total_amount, payment_status, order_status')
+      .eq('id', orderId)
+      .maybeSingle()
+    if (lookupError) return { kind: 'error' }
+    if (!order) return { kind: 'not_found' }
+    if (!Number.isSafeInteger(amount) || Number(order.total_amount) !== amount) {
+      return { kind: 'amount_mismatch' }
+    }
+    if (order.order_status === 'cancelled') return { kind: 'conflict', order }
+    if (order.payment_status === paymentStatus) return { kind: 'ok', order }
+    if (order.payment_status !== 'pending') return { kind: 'conflict', order }
+
+    const { data: updatedOrder, error: updateError } = await supabase
+      .from('orders')
+      .update({ payment_status: paymentStatus, updated_at: new Date().toISOString() })
+      .eq('id', orderId)
+      .eq('payment_status', 'pending')
+      .select('id, order_code, total_amount, payment_status')
+      .maybeSingle()
+    if (updateError) return { kind: 'error' }
+    if (updatedOrder) return { kind: 'ok', order: updatedOrder }
+
+    const { data: latestOrder, error: latestError } = await supabase
+      .from('orders')
+      .select('id, order_code, total_amount, payment_status')
+      .eq('id', orderId)
+      .maybeSingle()
+    if (latestError) return { kind: 'error' }
+    if (latestOrder?.payment_status === paymentStatus) return { kind: 'ok', order: latestOrder }
+    return latestOrder ? { kind: 'conflict', order: latestOrder } : { kind: 'not_found' }
+  }
+
+  app.post('/api/payments/create', paymentRateLimit, requireCustomer, async (req, res) => {
+    const orderId = parseRecordId(req.body?.orderId)
+    const gateway = req.body?.gateway
+    const paymentMode = getPaymentMode()
+    if (!orderId || !['vnpay', 'momo'].includes(gateway)) {
+      return res.status(400).json({ error: 'Mã đơn hàng hoặc cổng thanh toán không hợp lệ.' })
+    }
+    if (!['sandbox', 'production'].includes(paymentMode)) {
+      return res.status(503).json({ error: 'PAYMENT_MODE cần là sandbox hoặc production.' })
+    }
+
+    const { data: order, error: orderError } = await supabase
+      .from('orders')
+      .select('id, order_code, total_amount, payment_status, order_status')
+      .eq('id', orderId)
+      .eq('account_id', req.customer.id)
+      .maybeSingle()
+    if (orderError) return res.status(500).json({ error: 'Không thể tải đơn hàng để thanh toán.' })
+    if (!order) return res.status(404).json({ error: 'Không tìm thấy đơn hàng.' })
+    if (order.order_status === 'cancelled' || order.payment_status === 'paid') {
+      return res.status(409).json({ error: 'Đơn hàng đã hủy hoặc đã thanh toán.' })
+    }
+    if (!['pending', 'failed', 'cancelled'].includes(order.payment_status)) {
+      return res.status(409).json({ error: 'Trạng thái thanh toán hiện tại không cho phép tạo giao dịch mới.' })
+    }
+    const amount = Number(order.total_amount)
+    if (!Number.isSafeInteger(amount) || amount <= 0 ||
+      (gateway === 'vnpay' && (!Number.isSafeInteger(amount * 100) || amount * 100 > 999999999999))) {
+      return res.status(400).json({ error: 'Số tiền đơn hàng không hợp lệ.' })
+    }
+
+    const configuredValues = gateway === 'vnpay'
+      ? [process.env.VNPAY_TMN_CODE, process.env.VNPAY_HASH_SECRET]
+      : [process.env.MOMO_PARTNER_CODE, process.env.MOMO_ACCESS_KEY, process.env.MOMO_SECRET_KEY]
+    const hasPartialConfiguration = configuredValues.some(Boolean) &&
+      configuredValues.some((value) => !value)
+    if (hasPartialConfiguration) {
+      return res.status(503).json({ error: `Cấu hình ${gateway} trên máy chủ chưa đầy đủ.` })
+    }
+
+    async function reopenPaymentForRetry() {
+      if (order.payment_status === 'pending') return true
+      const { data: reopenedOrder, error } = await supabase.from('orders')
+        .update({ payment_status: 'pending', updated_at: new Date().toISOString() })
+        .eq('id', order.id)
+        .eq('account_id', req.customer.id)
+        .eq('payment_status', order.payment_status)
+        .select('id')
+        .maybeSingle()
+      if (error) return false
+      if (!reopenedOrder) return false
+      order.payment_status = 'pending'
+      return true
+    }
+
+    if (configuredValues.every((value) => !value)) {
+      if (paymentMode === 'sandbox') {
+        if (!await reopenPaymentForRetry()) {
+          return res.status(409).json({ error: 'Trạng thái đơn hàng vừa thay đổi. Vui lòng tải lại đơn.' })
+        }
+        return res.json({
+          mode: 'sandbox-simulator',
+          order: { id: order.id, order_code: order.order_code, total_amount: amount }
+        })
+      }
+      return res.status(503).json({ error: `Cổng ${gateway} chưa được cấu hình cho production.` })
+    }
+
+    const publicApiOrigin = getPublicApiOrigin()
+    if (!publicApiOrigin) {
+      return res.status(503).json({ error: 'PUBLIC_API_URL hoặc Render RENDER_EXTERNAL_URL chưa hợp lệ.' })
+    }
+
+    if (gateway === 'vnpay') {
+      const returnUrl = `${publicApiOrigin}/api/payments/vnpay/return`
+      const now = Date.now()
+      const vnpayUrl = process.env.VNPAY_URL ||
+        (paymentMode === 'sandbox'
+          ? 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'
+          : 'https://pay.vnpay.vn/vpcpay.html')
+      let vnpayEndpoint
+      try {
+        vnpayEndpoint = new URL(vnpayUrl)
+      } catch {
+        return res.status(503).json({ error: 'VNPAY_URL không hợp lệ.' })
+      }
+      if (vnpayEndpoint.protocol !== 'https:') {
+        return res.status(503).json({ error: 'VNPAY_URL cần sử dụng HTTPS.' })
+      }
+      if (!await reopenPaymentForRetry()) {
+        return res.status(409).json({ error: 'Trạng thái đơn hàng vừa thay đổi. Vui lòng tải lại đơn.' })
+      }
+      const paymentUrl = createVnpayUrl(
+        vnpayEndpoint.href,
+        {
+          vnp_Version: '2.1.0',
+          vnp_Command: 'pay',
+          vnp_TmnCode: process.env.VNPAY_TMN_CODE,
+          vnp_Amount: String(amount * 100),
+          vnp_CreateDate: formatVnpayDate(now),
+          vnp_CurrCode: 'VND',
+          vnp_IpAddr: req.ip || '127.0.0.1',
+          vnp_Locale: 'vn',
+          vnp_OrderInfo: `TEAVENTO order ${order.id}`,
+          vnp_OrderType: 'other',
+          vnp_ReturnUrl: returnUrl,
+          vnp_TxnRef: `TV${order.id}${now}`,
+          vnp_ExpireDate: formatVnpayDate(now + 15 * 60 * 1000)
+        },
+        process.env.VNPAY_HASH_SECRET
+      )
+      return res.json({ mode: 'provider', gateway, paymentUrl })
+    }
+
+    const frontendReturnUrl = getFrontendOrderHistoryUrl(order.order_code, 'returned')
+    if (!frontendReturnUrl) {
+      return res.status(503).json({ error: 'FRONTEND_URL chưa được cấu hình hợp lệ.' })
+    }
+    const momoApiUrl = process.env.MOMO_API_URL ||
+      (paymentMode === 'sandbox'
+        ? 'https://test-payment.momo.vn/v2/gateway/api/create'
+        : 'https://payment.momo.vn/v2/gateway/api/create')
+    let momoEndpoint
+    try {
+      momoEndpoint = new URL(momoApiUrl)
+    } catch {
+      return res.status(503).json({ error: 'MOMO_API_URL không hợp lệ.' })
+    }
+    if (momoEndpoint.protocol !== 'https:') {
+      return res.status(503).json({ error: 'MOMO_API_URL cần sử dụng HTTPS.' })
+    }
+    if (!await reopenPaymentForRetry()) {
+      return res.status(409).json({ error: 'Trạng thái đơn hàng vừa thay đổi. Vui lòng tải lại đơn.' })
+    }
+
+    const requestId = crypto.randomUUID()
+    const momoOrderId = `${order.order_code}-${crypto.randomBytes(4).toString('hex')}`
+    const request = {
+      partnerCode: process.env.MOMO_PARTNER_CODE,
+      partnerName: process.env.MOMO_PARTNER_NAME || 'TEAVENTO',
+      storeId: process.env.MOMO_STORE_ID || 'TEAVENTO',
+      requestId,
+      amount,
+      orderId: momoOrderId,
+      orderInfo: `TEAVENTO order ${order.id}`,
+      redirectUrl: frontendReturnUrl.href,
+      ipnUrl: `${publicApiOrigin}/api/payments/momo/ipn`,
+      lang: 'vi',
+      requestType: 'captureWallet',
+      autoCapture: true,
+      extraData: Buffer.from(String(order.id)).toString('base64')
+    }
+    request.signature = createMomoSignature({
+      accessKey: process.env.MOMO_ACCESS_KEY,
+      amount: request.amount,
+      extraData: request.extraData,
+      ipnUrl: request.ipnUrl,
+      orderId: request.orderId,
+      orderInfo: request.orderInfo,
+      partnerCode: request.partnerCode,
+      redirectUrl: request.redirectUrl,
+      requestId: request.requestId,
+      requestType: request.requestType
+    }, process.env.MOMO_SECRET_KEY)
+
+    let momoResponse
+    try {
+      const response = await fetch(momoEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+        signal: AbortSignal.timeout(10000)
+      })
+      momoResponse = await response.json()
+      let momoPaymentUrl
+      try {
+        momoPaymentUrl = new URL(momoResponse.payUrl)
+      } catch {
+        return res.status(502).json({ error: 'MoMo trả về liên kết thanh toán không hợp lệ.' })
+      }
+      if (!response.ok || Number(momoResponse.resultCode) !== 0 ||
+        momoPaymentUrl.protocol !== 'https:') {
+        console.error('MoMo create payment failed:', { status: response.status, resultCode: momoResponse.resultCode })
+        return res.status(502).json({ error: 'MoMo không thể tạo giao dịch. Vui lòng thử lại.' })
+      }
+      momoResponse.payUrl = momoPaymentUrl.href
+    } catch (error) {
+      console.error('MoMo create payment request failed:', error.name || 'network error')
+      return res.status(502).json({ error: 'Không thể kết nối MoMo để tạo giao dịch.' })
+    }
+    return res.json({ mode: 'provider', gateway, paymentUrl: momoResponse.payUrl })
+  })
+
+  app.get('/api/payments/:orderId', requireCustomer, async (req, res) => {
+    const orderId = parseRecordId(req.params.orderId)
+    if (!orderId) return res.status(400).json({ error: 'Mã đơn hàng không hợp lệ.' })
+    const { data: order, error } = await supabase
+      .from('orders')
+      .select('id, order_code, total_amount, payment_status')
+      .eq('id', orderId)
+      .eq('account_id', req.customer.id)
+      .maybeSingle()
+    if (error) return res.status(500).json({ error: 'Không thể tải trạng thái thanh toán.' })
+    if (!order) return res.status(404).json({ error: 'Không tìm thấy đơn hàng.' })
+    return res.json({ order })
+  })
+
+  app.post('/api/payments/:orderId/sandbox-result', requireCustomer, async (req, res) => {
+    if (getPaymentMode() !== 'sandbox') {
+      return res.status(404).json({ error: 'Sandbox payment simulation is disabled.' })
+    }
+    const orderId = parseRecordId(req.params.orderId)
+    const statusByResult = { success: 'paid', failed: 'failed', cancelled: 'cancelled' }
+    const paymentStatus = statusByResult[req.body?.result]
+    if (!orderId || !paymentStatus) {
+      return res.status(400).json({ error: 'Mã đơn hàng hoặc kết quả sandbox không hợp lệ.' })
+    }
+
+    const { data: order, error } = await supabase
+      .from('orders')
+      .select('id, order_code, total_amount, payment_status, order_status')
+      .eq('id', orderId)
+      .eq('account_id', req.customer.id)
+      .maybeSingle()
+    if (error) return res.status(500).json({ error: 'Không thể tải đơn hàng.' })
+    if (!order) return res.status(404).json({ error: 'Không tìm thấy đơn hàng.' })
+    if (order.order_status === 'cancelled') {
+      return res.status(409).json({ error: 'Đơn hàng đã bị hủy.' })
+    }
+
+    const result = await persistPaymentResult(orderId, Number(order.total_amount), paymentStatus)
+    if (result.kind === 'error') return res.status(500).json({ error: 'Không thể cập nhật trạng thái thanh toán.' })
+    if (result.kind === 'conflict') return res.status(409).json({ error: 'Giao dịch đã được xử lý trước đó.' })
+    return res.json({ order: result.order })
+  })
+
+  app.get('/api/payments/vnpay/return', async (req, res) => {
+    const params = parseUniqueVnpayQuery(req.originalUrl)
+    const secret = process.env.VNPAY_HASH_SECRET
+    const orderId = params && /^TEAVENTO order (\d+)$/.exec(params.vnp_OrderInfo || '')
+    if (!secret || !params || params.vnp_TmnCode !== process.env.VNPAY_TMN_CODE ||
+      !verifyVnpay(params, secret) || !orderId) {
+      return res.status(400).json({ error: 'Không thể xác minh kết quả trả về từ VNPAY.' })
+    }
+
+    const { data: order, error } = await supabase
+      .from('orders')
+      .select('id, order_code, total_amount')
+      .eq('id', Number(orderId[1]))
+      .maybeSingle()
+    if (error) return res.status(503).json({ error: 'Không thể tải đơn hàng sau khi thanh toán.' })
+    if (!order || Number(params.vnp_Amount) !== Number(order.total_amount) * 100) {
+      return res.status(400).json({ error: 'Thông tin đơn hàng trả về từ VNPAY không khớp.' })
+    }
+    const target = getFrontendOrderHistoryUrl(order.order_code, 'returned')
+    if (!target) return res.status(503).json({ error: 'FRONTEND_URL chưa được cấu hình hợp lệ.' })
+    return res.redirect(303, target.href)
+  })
+
+  app.get('/api/payments/vnpay/ipn', async (req, res) => {
+    const params = parseUniqueVnpayQuery(req.originalUrl)
+    const secret = process.env.VNPAY_HASH_SECRET
+    const parsedOrderId = params && /^TEAVENTO order (\d+)$/.exec(params.vnp_OrderInfo || '')
+    if (!secret || !params || params.vnp_TmnCode !== process.env.VNPAY_TMN_CODE ||
+      !verifyVnpay(params, secret) || !parsedOrderId) {
+      return res.json({ RspCode: '97', Message: 'Invalid signature' })
+    }
+    const amountInHundredths = Number(params.vnp_Amount)
+    if (!Number.isSafeInteger(amountInHundredths) || amountInHundredths % 100 !== 0) {
+      return res.json({ RspCode: '04', Message: 'Invalid amount' })
+    }
+    const paymentStatus = params.vnp_ResponseCode === '00' && params.vnp_TransactionStatus === '00'
+      ? 'paid'
+      : params.vnp_ResponseCode === '24' ? 'cancelled' : 'failed'
+    const result = await persistPaymentResult(
+      Number(parsedOrderId[1]),
+      amountInHundredths / 100,
+      paymentStatus
+    )
+    if (result.kind === 'not_found') return res.json({ RspCode: '01', Message: 'Order not found' })
+    if (result.kind === 'amount_mismatch') return res.json({ RspCode: '04', Message: 'Invalid amount' })
+    if (result.kind === 'conflict') return res.json({ RspCode: '02', Message: 'Order already confirmed' })
+    if (result.kind === 'error') return res.json({ RspCode: '99', Message: 'Unable to update order' })
+    return res.json({ RspCode: '00', Message: 'Confirm Success' })
+  })
+
+  app.post('/api/payments/momo/ipn', async (req, res) => {
+    const accessKey = process.env.MOMO_ACCESS_KEY
+    const secret = process.env.MOMO_SECRET_KEY
+    if (!accessKey || !secret || req.body?.partnerCode !== process.env.MOMO_PARTNER_CODE ||
+      !verifyMomoCallback(req.body || {}, secret, accessKey)) {
+      return res.status(400).json({ resultCode: 97, message: 'Invalid signature' })
+    }
+    let orderId
+    try {
+      const decodedOrderId = Buffer.from(req.body.extraData || '', 'base64').toString('utf8')
+      if (!/^\d+$/.test(decodedOrderId)) throw new Error('Invalid order reference')
+      orderId = parseRecordId(decodedOrderId)
+    } catch {
+      return res.status(400).json({ resultCode: 1, message: 'Order not found' })
+    }
+    if (!orderId) return res.status(400).json({ resultCode: 1, message: 'Order not found' })
+
+    const amount = Number(req.body.amount)
+    const responseCode = String(req.body.resultCode)
+    const paymentStatus = responseCode === '0' ? 'paid' : responseCode === '1006' ? 'cancelled' : 'failed'
+    const result = await persistPaymentResult(orderId, amount, paymentStatus)
+    if (result.kind === 'not_found') return res.status(404).json({ resultCode: 1, message: 'Order not found' })
+    if (result.kind === 'amount_mismatch') return res.status(400).json({ resultCode: 4, message: 'Invalid amount' })
+    if (result.kind === 'conflict') return res.status(409).json({ resultCode: 2, message: 'Order already confirmed' })
+    if (result.kind === 'error') return res.status(500).json({ resultCode: 99, message: 'Unable to update order' })
+    return res.json({ resultCode: 0, message: 'Confirm Success' })
   })
 
   app.get('/api/services', async (_req, res) => {
@@ -1972,6 +2448,41 @@ async function startServer() {
         packages: packagesByServiceId.get(String(service.id)) || []
       })),
       products
+    })
+  })
+
+  app.post('/api/vouchers/validate', voucherRateLimit, async (req, res) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : ''
+    const subtotal = Number(req.body?.subtotal)
+    if (!/^[A-Z0-9_-]{1,100}$/.test(code) ||
+      !Number.isSafeInteger(subtotal) || subtotal <= 0) {
+      return res.status(400).json({ error: 'Mã voucher hoặc giá trị đơn hàng không hợp lệ.' })
+    }
+
+    const { data: voucher, error } = await supabase.from('vouchers')
+      .select('id, code, description, type, value, min_order, max_discount, expiry_date, usage_limit, used_count')
+      .eq('code', code)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (error) return res.status(500).json({ error: 'Không thể xác thực voucher lúc này.' })
+    if (!voucher) return res.status(400).json({ error: 'Voucher không tồn tại hoặc đã bị tắt.' })
+
+    const calculation = calculateVoucherDiscount(voucher, subtotal)
+    if (!calculation.valid) return res.status(400).json({ error: calculation.error })
+    return res.json({
+      valid: true,
+      voucher: {
+        code: voucher.code,
+        description: voucher.description,
+        type: voucher.type,
+        value: voucher.value,
+        min_order: voucher.min_order,
+        max_discount: voucher.max_discount,
+        expiry_date: voucher.expiry_date
+      },
+      subtotal,
+      discount: calculation.discount,
+      finalTotal: subtotal - calculation.discount
     })
   })
 

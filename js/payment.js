@@ -1,16 +1,5 @@
 // [DEV: Võ Thị Ngọc Hiển & Nguyễn Thị Kim Nguyên] Cổng thanh toán Sandbox (Mục 2.5.1 & 2.5.2)
 
-// Hàm tạo chữ ký bảo mật Checksum (SHA-256 giả lập phục vụ đối soát IPN/Callback)
-function generatePaymentChecksum(orderId, amount, secretKey = "TEAVENTO_SECRET_2027") {
-  const raw = `${orderId}|${amount}|${secretKey}`;
-  let hash = 0;
-  for (let i = 0; i < raw.length; i++) {
-    hash = (hash << 5) - hash + raw.charCodeAt(i);
-    hash |= 0;
-  }
-  return "HMAC_" + Math.abs(hash).toString(16).toUpperCase();
-}
-
 function getOrdersHistory() {
   return JSON.parse(localStorage.getItem("teavento_orders") || "[]");
 }
@@ -39,18 +28,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   paymentBox.innerHTML = `
     <h4 style="margin:0 0 10px 0;color:#8b1e24;font-size:16px;">
-      <i class="fa-solid fa-credit-card"></i> Thanh toán trực tuyến (Payment Gateway Sandbox)
+      <i class="fa-solid fa-credit-card"></i> Thanh toán trực tuyến (VNPay / MoMo)
     </h4>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
       <label style="flex:1;min-width:140px;padding:10px;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;">
-        <input type="radio" name="pay_gateway" value="VNPay Sandbox" checked> <strong>VNPay QR / Thẻ nội địa</strong>
+        <input type="radio" name="pay_gateway" value="vnpay" checked> <strong>VNPay QR / Thẻ nội địa</strong>
       </label>
       <label style="flex:1;min-width:140px;padding:10px;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;">
-        <input type="radio" name="pay_gateway" value="MoMo Sandbox"> <strong>Ví điện tử MoMo</strong>
+        <input type="radio" name="pay_gateway" value="momo"> <strong>Ví điện tử MoMo</strong>
       </label>
     </div>
     <button type="button" id="btn-open-gateway" class="btn btn-primary" style="width:100%;padding:12px;font-size:15px;">
-      Tiến hành thanh toán qua Cổng Sandbox
+      Tiến hành thanh toán
     </button>
     <div id="payment-result-banner" style="margin-top:12px;font-size:14px;"></div>
   `;
@@ -97,82 +86,93 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let currentTx = null;
 
-  document.getElementById("btn-open-gateway").addEventListener("click", () => {
-    const gateway = document.querySelector('input[name="pay_gateway"]:checked').value;
-    const appliedVoucher = JSON.parse(localStorage.getItem("teavento_applied_voucher") || "null");
-    const totalText = document.getElementById("totalPrice")?.textContent || "";
-    const rawSubtotal = Number(totalText.replace(/[^\d]/g, "")) || 0;
-    if (rawSubtotal <= 0) {
-      alert("Vui lòng chọn dịch vụ và số khách để có báo giá trước.");
+  document.getElementById("btn-open-gateway").addEventListener("click", async () => {
+    const order = window.teaventoCurrentOrder;
+    if (!order?.id) {
+      alert("Vui lòng đặt tiệc trước khi tiến hành thanh toán.");
       return;
     }
 
-    const voucherIsCurrent = appliedVoucher && appliedVoucher.valid && appliedVoucher.subtotal === rawSubtotal;
-    const finalAmount = voucherIsCurrent ? appliedVoucher.finalTotal : rawSubtotal;
-    const voucherCode = voucherIsCurrent ? appliedVoucher.voucher.code : "Không áp dụng";
-    const customerInput = document.querySelector('input[type="text"]');
-    const customerName = customerInput && customerInput.value.trim() ? customerInput.value.trim() : "Khách Doanh Nghiệp Demo";
-
-    const orderId = "TVT" + Date.now().toString().slice(-6);
-    const checksum = generatePaymentChecksum(orderId, finalAmount);
-
+    const gateway = document.querySelector('input[name="pay_gateway"]:checked').value;
+    const button = document.getElementById("btn-open-gateway");
+    const banner = document.getElementById("payment-result-banner");
+    button.disabled = true;
+    banner.textContent = "";
     currentTx = {
-      orderId,
-      customerName,
+      orderId: order.order_code,
+      databaseOrderId: order.id,
+      customerName: document.getElementById("fullName")?.value.trim() || "",
       gateway,
-      subtotal: rawSubtotal,
-      discount: voucherIsCurrent ? appliedVoucher.discount : 0,
-      finalAmount,
-      voucherCode,
-      checksum,
+      finalAmount: Number(order.total_amount),
+      voucherCode: Number(order.discount_amount) > 0 ? "Đã tính trong đơn hàng" : "Không áp dụng",
       paymentStatus: "Chờ thanh toán",
       orderStatus: "Chờ xác nhận",
       createdAt: new Date().toLocaleString("vi-VN")
     };
 
-    saveOrderHistory(currentTx);
+    try {
+      const response = await window.teaventoApiFetch("/api/payments/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id, gateway })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Không thể tạo giao dịch thanh toán.");
 
-    document.getElementById("gw-title").textContent = gateway.toUpperCase();
-    document.getElementById("gw-order-id").textContent = orderId;
-    document.getElementById("gw-customer").textContent = customerName;
-    document.getElementById("gw-voucher").textContent = voucherCode;
-    document.getElementById("gw-amount").textContent = finalAmount.toLocaleString("vi-VN") + "đ";
-    document.getElementById("gw-checksum").textContent = checksum;
+      if (result.mode === "provider" && typeof result.paymentUrl === "string") {
+        window.location.assign(result.paymentUrl);
+        return;
+      }
+      if (result.mode !== "sandbox-simulator") {
+        throw new Error("Máy chủ trả về chế độ thanh toán không hợp lệ.");
+      }
 
-    modal.style.display = "flex";
+      saveOrderHistory(currentTx);
+      document.getElementById("gw-title").textContent = gateway.toUpperCase();
+      document.getElementById("gw-order-id").textContent = order.order_code;
+      document.getElementById("gw-customer").textContent = currentTx.customerName;
+      document.getElementById("gw-voucher").textContent = currentTx.voucherCode;
+      document.getElementById("gw-amount").textContent = currentTx.finalAmount.toLocaleString("vi-VN") + "đ";
+      document.getElementById("gw-checksum").textContent = "Sandbox mô phỏng được xử lý tại máy chủ";
+      modal.style.display = "flex";
+    } catch (error) {
+      banner.textContent = error.message || "Không thể kết nối máy chủ thanh toán.";
+      banner.style.color = "#b91c1c";
+    } finally {
+      button.disabled = false;
+    }
   });
 
-  function handleCallback(statusType, code, msg) {
-    // Đối soát chữ ký bảo mật trước khi cập nhật đơn
-    const expectedHash = generatePaymentChecksum(currentTx.orderId, currentTx.finalAmount);
-    if (expectedHash !== currentTx.checksum) {
-      alert("Cảnh báo bảo mật: Sai chữ ký Checksum IPN!");
-      return;
-    }
-
+  async function handleCallback(statusType, code, msg) {
+    if (!currentTx) return;
     const banner = document.getElementById("payment-result-banner");
-    if (statusType === "success") {
-      currentTx.paymentStatus = "Đã thanh toán";
-      currentTx.orderStatus = "Đã xác nhận";
-      banner.innerHTML = `<div style="padding:12px;border-radius:8px;background:#dcfce7;color:#166534;font-weight:600;">
-        ✔ [IPN Code ${code}] Thanh toán thành công đơn <strong>${currentTx.orderId}</strong> (${currentTx.finalAmount.toLocaleString("vi-VN")}đ) qua ${currentTx.gateway}!
-      </div>`;
-    } else if (statusType === "failed") {
-      currentTx.paymentStatus = "Thanh toán thất bại";
-      currentTx.orderStatus = "Chờ thanh toán lại";
-      banner.innerHTML = `<div style="padding:12px;border-radius:8px;background:#fee2e2;color:#991b1b;font-weight:600;">
-        ✖ [IPN Code ${code}] ${msg}. Đơn <strong>${currentTx.orderId}</strong> giữ trạng thái Chờ thanh toán.
-      </div>`;
-    } else {
-      currentTx.paymentStatus = "Đã hủy giao dịch";
-      currentTx.orderStatus = "Đã hủy";
-      banner.innerHTML = `<div style="padding:12px;border-radius:8px;background:#f1f5f9;color:#475569;font-weight:600;">
-        ↩ [Return Code ${code}] Khách hàng đã hủy giao dịch đơn <strong>${currentTx.orderId}</strong>.
-      </div>`;
-    }
+    const resultByStatus = { success: "success", failed: "failed", cancelled: "cancelled" };
+    const newStatus = { success: "Đã thanh toán", failed: "Thanh toán thất bại", cancelled: "Đã hủy giao dịch" };
+    try {
+      const response = await window.teaventoApiFetch(
+        `/api/payments/${encodeURIComponent(currentTx.databaseOrderId)}/sandbox-result`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ result: resultByStatus[statusType] })
+        }
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Không thể cập nhật thanh toán sandbox.");
+      currentTx.paymentStatus = newStatus[statusType];
+      saveOrderHistory(currentTx);
 
-    saveOrderHistory(currentTx);
-    modal.style.display = "none";
+      const card = document.createElement("div");
+      card.style.cssText = `padding:12px;border-radius:8px;background:${
+        statusType === "success" ? "#dcfce7" : statusType === "failed" ? "#fee2e2" : "#f1f5f9"
+      };color:${statusType === "success" ? "#166534" : statusType === "failed" ? "#991b1b" : "#475569"};font-weight:600;`;
+      card.textContent = `${statusType === "success" ? "✔" : statusType === "failed" ? "✖" : "↩"} [Sandbox ${code}] ${msg}. Đơn ${currentTx.orderId}: ${currentTx.paymentStatus}.`;
+      banner.replaceChildren(card);
+      modal.style.display = "none";
+    } catch (error) {
+      banner.textContent = error.message || "Không thể cập nhật thanh toán sandbox.";
+      banner.style.color = "#b91c1c";
+    }
   }
 
   document.getElementById("btn-sim-success").onclick = () =>

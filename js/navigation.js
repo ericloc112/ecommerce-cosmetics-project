@@ -200,7 +200,7 @@ if (headerActions && !document.getElementById("globalSearchTrigger")) {
 
     function loadCatalogIndex() {
         if (!catalogIndexPromise) {
-            catalogIndexPromise = fetch("/api/catalog", { credentials: "include" })
+            catalogIndexPromise = window.teaventoApiFetch("/api/catalog")
                 .then(async response => {
                     if (!response.ok) throw new Error("Không thể tải dữ liệu gói tiệc.");
                     return response.json();
