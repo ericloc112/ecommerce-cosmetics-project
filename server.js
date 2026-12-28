@@ -98,8 +98,8 @@ function createSession(account) {
 function setSessionCookie(res, token) {
   res.cookie('teavento_session', token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production' || process.env.RENDER === 'true',
+    sameSite: (process.env.NODE_ENV === 'production' || process.env.RENDER === 'true') ? 'none' : 'lax',
     path: '/',
     maxAge: sessionDurationMs
   })
@@ -108,8 +108,8 @@ function setSessionCookie(res, token) {
 function clearSessionCookie(res) {
   res.clearCookie('teavento_session', {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production' || process.env.RENDER === 'true',
+    sameSite: (process.env.NODE_ENV === 'production' || process.env.RENDER === 'true') ? 'none' : 'lax',
     path: '/'
   })
 }
@@ -141,6 +141,34 @@ async function startServer() {
   const { createClient } = await import('@supabase/supabase-js')
   const supabase = createClient(supabaseUrl, supabaseSecretKey, {
     auth: { autoRefreshToken: false, persistSession: false }
+  })
+
+  // Allow the GitHub Pages frontend to access the Render API.
+  const allowedOrigins = new Set([
+    'https://ericloc112.github.io',
+    'https://teavento-backend.onrender.com',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000'
+  ])
+
+  app.use('/api', (req, res, next) => {
+    const origin = req.headers.origin
+    res.vary('Origin')
+    if (origin && !allowedOrigins.has(origin)) {
+      return res.status(403).json({ error: 'Origin not allowed' })
+    }
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin)
+      res.setHeader('Access-Control-Allow-Credentials', 'true')
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+    }
+    // Protect cookie-authenticated mutations against cross-site requests.
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !origin && req.headers.cookie && getSessionToken(req)) {
+      return res.status(403).json({ error: 'Origin required' })
+    }
+    if (req.method === 'OPTIONS') return res.sendStatus(204)
+    next()
   })
 
   app.use(express.json({ limit: '64kb' }))
