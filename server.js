@@ -341,6 +341,179 @@ async function startServer() {
     next()
   }
 
+  async function paypalApiRequest(endpoint, options = {}) {
+    const clientId = process.env.PAYPAL_CLIENT_ID
+    const clientSecret = process.env.PAYPAL_CLIENT_SECRET
+    if (!clientId || !clientSecret) {
+      throw new Error('PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET are required.')
+    }
+
+    const baseUrl = process.env.PAYPAL_API_BASE_URL ||
+      (process.env.PAYPAL_MODE === 'live'
+        ? 'https://api-m.paypal.com'
+        : 'https://api-m.sandbox.paypal.com')
+    const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64')
+
+    const tokenResponse = await fetch(`${baseUrl}/v1/oauth2/token`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: 'grant_type=client_credentials'
+    })
+    if (!tokenResponse.ok) throw new Error('Không thể xác thực PayPal.')
+    const token = await tokenResponse.json()
+
+    const headers = new Headers(options.headers || {})
+    headers.set('Authorization', `Bearer ${token.access_token}`)
+    headers.set('Accept', 'application/json')
+    if (options.body) headers.set('Content-Type', 'application/json')
+    const response = await fetch(`${baseUrl}${endpoint}`, { ...options, headers })
+    return { response, baseUrl }
+  }
+
+  app.post('/api/paypal/create-order', requireCustomer, async (req, res) => {
+    try {
+      const amountVnd = Number(req.body?.amountVnd)
+      const localOrderId = typeof req.body?.localOrderId === 'string'
+        ? req.body.localOrderId.trim().slice(0, 100)
+        : ''
+      const exchangeRate = Number(process.env.PAYPAL_VND_TO_USD_RATE || 25000)
+      if (!Number.isFinite(amountVnd) || amountVnd <= 0 || !localOrderId ||
+        !Number.isFinite(exchangeRate) || exchangeRate <= 0) {
+        return res.status(400).json({ error: 'Thông tin thanh toán PayPal không hợp lệ.' })
+      }
+
+      const usdAmount = (amountVnd / exchangeRate).toFixed(2)
+      if (Number(usdAmount) < 0.01) {
+        return res.status(400).json({ error: 'Số tiền thanh toán PayPal tối thiểu là 0.01 USD.' })
+      }
+
+      const appBaseUrl = (process.env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')
+      const { response } = await paypalApiRequest('/v2/checkout/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          intent: 'CAPTURE',
+          purchase_units: [{
+            custom_id: localOrderId,
+            description: `TEAVENTO order ${localOrderId}`,
+            amount: { currency_code: 'USD', value: usdAmount }
+          }],
+          application_context: {
+            brand_name: 'TEAVENTO',
+            landing_page: 'LOGIN',
+            user_action: 'PAY_NOW',
+            shipping_preference: 'NO_SHIPPING',
+            return_url: `${appBaseUrl}/api/paypal/capture`,
+            cancel_url: `${appBaseUrl}/api/paypal/cancel`
+          }
+        })
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        return res.status(502).json({ error: data.message || 'Không thể tạo đơn PayPal.' })
+      }
+
+      const approveLink = (data.links || []).find((link) => link.rel === 'approve')
+      if (!approveLink?.href) {
+        return res.status(502).json({ error: 'PayPal không trả về liên kết thanh toán.' })
+      }
+
+      const { data: pendingRow, error: pendingError } = await supabase.from('paypal_pending_orders').insert({
+        paypal_order_id: data.id,
+        order_code: localOrderId,
+        account_id: req.customer.id,
+        app_base_url: appBaseUrl,
+        status: 'pending'
+      }).select('paypal_order_id').maybeSingle()
+      if (pendingError) {
+        console.error('PayPal pending order insert failed:', {
+          message: pendingError.message,
+          code: pendingError.code,
+          details: pendingError.details,
+          hint: pendingError.hint
+        })
+        return res.status(500).json({ error: 'Không thể lưu trạng thái thanh toán PayPal.' })
+      }
+      if (!pendingRow) {
+        console.error('PayPal pending order insert returned no row.')
+        return res.status(500).json({ error: 'Không thể xác nhận trạng thái thanh toán PayPal đã lưu.' })
+      }
+      return res.json({ approveUrl: approveLink.href, paypalOrderId: data.id })
+    } catch (error) {
+      console.error('PayPal create order failed:', error.message)
+      return res.status(500).json({ error: error.message || 'Không thể kết nối PayPal.' })
+    }
+  })
+
+  app.get('/api/paypal/capture', async (req, res) => {
+    const paypalOrderId = typeof req.query.token === 'string' ? req.query.token : ''
+    if (!paypalOrderId) return res.redirect('/pages/booking/index.html?paypal=cancelled')
+
+    try {
+      const { data: pending, error: pendingError } = await supabase.from('paypal_pending_orders')
+        .select('paypal_order_id, order_code, app_base_url, status')
+        .eq('paypal_order_id', paypalOrderId)
+        .maybeSingle()
+      if (pendingError) throw new Error(pendingError.message)
+      const { response } = await paypalApiRequest(`/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}/capture`, {
+        method: 'POST'
+      })
+      const data = await response.json()
+      if (!response.ok || data.status !== 'COMPLETED') {
+        console.error('PayPal capture rejected:', {
+          paypalOrderId,
+          httpStatus: response.status,
+          paypalStatus: data.status,
+          paypalError: data.name,
+          paypalMessage: data.message
+        })
+        if (pending?.order_code) {
+          await supabase.from('orders').update({ payment_status: 'pending' })
+            .eq('order_code', pending.order_code)
+        }
+        return res.redirect(`/pages/booking/index.html?paypal=failed&localOrderId=${encodeURIComponent(pending?.order_code || '')}`)
+      }
+
+      const localOrderId = pending?.order_code ||
+        data.purchase_units?.[0]?.payments?.captures?.[0]?.custom_id ||
+        data.purchase_units?.[0]?.custom_id ||
+        ''
+      if (localOrderId) {
+        await supabase.from('orders').update({ payment_status: 'paid' })
+          .eq('order_code', localOrderId)
+      }
+      const appBaseUrl = pending?.app_base_url ||
+        (process.env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')
+      await supabase.from('paypal_pending_orders').update({ status: 'completed' })
+        .eq('paypal_order_id', paypalOrderId)
+      return res.redirect(`${appBaseUrl}/pages/booking/index.html?paypal=success&localOrderId=${encodeURIComponent(localOrderId)}&paypalOrderId=${encodeURIComponent(paypalOrderId)}`)
+    } catch (error) {
+      console.error('PayPal capture failed:', error.message)
+      return res.redirect('/pages/booking/index.html?paypal=failed')
+    }
+  })
+
+  app.get('/api/paypal/cancel', async (req, res) => {
+    const paypalOrderId = typeof req.query.token === 'string' ? req.query.token : ''
+    let pending = null
+    if (paypalOrderId) {
+      const { data } = await supabase.from('paypal_pending_orders')
+        .select('order_code, app_base_url')
+        .eq('paypal_order_id', paypalOrderId)
+        .maybeSingle()
+      pending = data
+    }
+    if (pending?.order_code) {
+      await supabase.from('orders').update({ payment_status: 'pending' })
+        .eq('order_code', pending.order_code)
+      await supabase.from('paypal_pending_orders').update({ status: 'cancelled' })
+        .eq('paypal_order_id', paypalOrderId)
+    }
+    return res.redirect(`${pending?.app_base_url || (process.env.APP_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')}/pages/booking/index.html?paypal=cancelled&localOrderId=${encodeURIComponent(pending?.order_code || '')}`)
+  })
+
   function requireStaff(req, res, next) {
     const user = getSessionAccount(req)
     if (!user) return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản quản trị.' })
@@ -1588,6 +1761,7 @@ async function startServer() {
           package_name: packageRecord?.package_name || item.packageName,
           quantity: item.quantity,
           unit_price: unitPrice,
+          package_id: packageRecord?.id || null,
           customization: {
             item_type: 'service_package',
             package_id: packageRecord?.id || null,
@@ -1775,6 +1949,20 @@ async function startServer() {
     const orderNotes = [notes, voucher ? `Voucher đã áp dụng: ${voucher.code}` : '']
       .filter(Boolean)
       .join('\n')
+    const paymentMethodCode = typeof body.paymentMethodCode === 'string'
+      ? body.paymentMethodCode.trim().toLowerCase()
+      : ''
+    let paymentMethodId = null
+    if (paymentMethodCode) {
+      const { data: paymentMethod, error: paymentMethodError } = await supabase.from('payment_methods')
+        .select('id, is_active')
+        .ilike('code', paymentMethodCode)
+        .maybeSingle()
+      if (paymentMethodError) {
+        return res.status(500).json({ error: 'Không thể xác thực phương thức thanh toán.' })
+      }
+      paymentMethodId = paymentMethod?.is_active ? paymentMethod.id : null
+    }
     const { data: order, error: orderError } = await supabase.from('orders').insert({
       order_code: orderCode,
       account_id: req.customer.id,
@@ -1786,12 +1974,13 @@ async function startServer() {
       subtotal,
       discount_amount: discountAmount,
       total_amount: subtotal - discountAmount,
-      notes: orderNotes || null,
-      order_items: orderItems
+      payment_method_id: paymentMethodId,
+      payment_status: 'pending',
+      notes: orderNotes || null
     }).select(`
       id, order_code, event_date, setup_time_slot, event_address, district,
       guest_count, subtotal, discount_amount, total_amount, order_status,
-      payment_status, order_items(id, service_name, package_name, quantity, unit_price, line_total)
+      payment_status
     `).single()
 
     if (orderError) {
@@ -1809,6 +1998,37 @@ async function startServer() {
       console.error('Order insert failed:', orderError.message)
       return res.status(500).json({ error: 'Không thể lưu đơn đặt tiệc. Vui lòng thử lại.' })
     }
+
+    const orderItemPayload = orderItems.map(item => ({
+      order_id: order.id,
+      service_id: item.service_id || null,
+      service_name: item.service_name,
+      package_name: item.package_name,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+      customization: item.customization || {},
+      package_id: item.package_id || null
+    }))
+    const { error: orderItemsError } = await supabase.from('order_items').insert(orderItemPayload)
+    if (orderItemsError) {
+      await supabase.from('orders').delete().eq('id', order.id)
+      if (voucher) {
+        await supabase.from('vouchers')
+          .update({ used_count: Number(voucher.used_count || 0) })
+          .eq('id', voucher.id)
+          .eq('used_count', Number(voucher.used_count || 0) + 1)
+      }
+      console.error('Order items insert failed:', orderItemsError.message)
+      return res.status(500).json({ error: 'Không thể lưu chi tiết đơn đặt tiệc. Vui lòng thử lại.' })
+    }
+
+    const { data: savedItems, error: savedItemsError } = await supabase.from('order_items')
+      .select('id, service_name, package_name, quantity, unit_price, line_total')
+      .eq('order_id', order.id)
+    if (savedItemsError) {
+      return res.status(500).json({ error: 'Đơn đã lưu nhưng không thể tải lại chi tiết.' })
+    }
+    order.order_items = savedItems || []
 
     return res.status(201).json({ order })
   })

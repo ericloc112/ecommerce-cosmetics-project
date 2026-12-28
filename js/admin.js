@@ -348,7 +348,7 @@ async function loadOrders() {
     tbody.replaceChildren();
 
     if (!orders.length) {
-      renderEmptyRow(tbody, 10, "Chưa có đơn hàng trên Supabase.");
+      renderEmptyRow(tbody, 11, "Chưa có đơn hàng trên Supabase.");
       setStatus("orders-status", "");
       return;
     }
@@ -356,15 +356,24 @@ async function loadOrders() {
     orders.forEach((order) => {
       const row = document.createElement("tr");
 
+      const codeCell = document.createElement("td");
+      const orderCodeLink = document.createElement("a");
+      orderCodeLink.href = `#order-detail-${encodeURIComponent(order.id)}`;
+      orderCodeLink.textContent = order.order_code || "—";
+      orderCodeLink.style.cssText = "color:#8b1e24;font-weight:700;text-decoration:underline;";
+      orderCodeLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        openAdminOrderDetail(order);
+      });
+      codeCell.appendChild(orderCodeLink);
+
       const customerCell = document.createElement("td");
-      const orderCode = document.createElement("div");
-      orderCode.textContent = order.order_code;
       const customerName = document.createElement("strong");
       customerName.textContent = order.customer?.full_name || order.customer?.username || "Khách hàng";
       const customerEmail = document.createElement("small");
       customerEmail.textContent = order.customer?.email || "";
-      customerCell.append(orderCode, customerName, document.createElement("br"), customerEmail);
-      row.appendChild(customerCell);
+      customerCell.append(customerName, document.createElement("br"), customerEmail);
+      row.append(codeCell, customerCell);
 
       const eventDate = order.event_date
         ? new Date(`${order.event_date}T00:00:00`).toLocaleDateString("vi-VN")
@@ -395,9 +404,12 @@ async function loadOrders() {
       const total = document.createElement("strong");
       total.textContent = `Tổng: ${formatCurrency(order.total_amount)}`;
       amountCell.append(subtotal, discount, total);
-      row.insertBefore(createCell(order.shipment_description || order.shipment_type || "—"), amountCell);
-      row.insertBefore(createCell(order.payment_method ? `${order.payment_method.name} (${order.payment_method.code})` : "—"), amountCell);
-      row.append(amountCell, createCell(order.payment_status));
+      row.append(
+        createCell(order.shipment_description || order.shipment_type || "—"),
+        createCell(order.payment_method ? `${order.payment_method.name} (${order.payment_method.code})` : "—"),
+        amountCell,
+        createCell(order.payment_status)
+      );
 
       const actionCell = document.createElement("td");
       const select = createOrderStatusSelect(order.order_status);
@@ -426,6 +438,48 @@ async function loadOrders() {
   } catch (error) {
     setStatus("orders-status", error.message, true);
   }
+}
+
+function escapeAdminHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function openAdminOrderDetail(order) {
+  const backdrop = document.getElementById("admin-order-detail-backdrop");
+  const title = document.getElementById("admin-order-detail-title");
+  const content = document.getElementById("admin-order-detail-content");
+  if (!backdrop || !title || !content) return;
+
+  title.textContent = `Chi tiết đơn hàng ${order.order_code || ""}`;
+  const eventDate = order.event_date
+    ? new Date(`${order.event_date}T00:00:00`).toLocaleDateString("vi-VN")
+    : "—";
+  const items = Array.isArray(order.order_items) ? order.order_items : [];
+  content.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+      <div><strong>Khách hàng</strong><br>${escapeAdminHtml(order.customer?.full_name || order.customer?.username || "—")}</div>
+      <div><strong>Email</strong><br>${escapeAdminHtml(order.customer?.email || "—")}</div>
+      <div><strong>Sự kiện</strong><br>${escapeAdminHtml(eventDate)} · ${escapeAdminHtml(order.setup_time_slot || "—")}</div>
+      <div><strong>Địa điểm</strong><br>${escapeAdminHtml([order.event_address, order.district].filter(Boolean).join(", ") || "—")}</div>
+      <div><strong>Số khách</strong><br>${escapeAdminHtml(order.guest_count)}</div>
+      <div><strong>Trạng thái thanh toán</strong><br>${escapeAdminHtml(order.payment_status || "—")}</div>
+      <div><strong>Trạng thái đơn</strong><br>${escapeAdminHtml(order.order_status || "—")}</div>
+      <div><strong>Tổng thanh toán</strong><br>${escapeAdminHtml(formatCurrency(order.total_amount))}</div>
+    </div>
+    <h3 style="margin:20px 0 8px;color:#8b1e24;">Món & gói</h3>
+    ${items.length
+      ? `<ul style="margin:0;padding-left:20px;">${items.map((item) =>
+        `<li>${escapeAdminHtml(item.service_name)} — ${escapeAdminHtml(item.package_name)} × ${escapeAdminHtml(item.quantity)}</li>`
+      ).join("")}</ul>`
+      : "<p>Chưa có chi tiết món.</p>"}
+    ${order.notes ? `<h3 style="margin:20px 0 8px;color:#8b1e24;">Ghi chú</h3><p>${escapeAdminHtml(order.notes)}</p>` : ""}
+  `;
+  backdrop.style.display = "block";
 }
 
 function renderCategoriesTable() {
@@ -1678,6 +1732,14 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("tv-drawer-form")?.addEventListener("submit", handleDrawerSubmit);
   document.getElementById("td-close")?.addEventListener("click", () => {
     document.getElementById("tv-detail-backdrop").style.display = "none";
+  });
+  document.getElementById("admin-order-detail-close")?.addEventListener("click", () => {
+    document.getElementById("admin-order-detail-backdrop").style.display = "none";
+  });
+  document.getElementById("admin-order-detail-backdrop")?.addEventListener("click", (event) => {
+    if (event.target.id === "admin-order-detail-backdrop") {
+      event.currentTarget.style.display = "none";
+    }
   });
   document.getElementById("admin-refresh")?.addEventListener("click", reloadAll);
 

@@ -48,6 +48,9 @@ document.addEventListener("DOMContentLoaded", () => {
       <label style="flex:1;min-width:140px;padding:10px;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;">
         <input type="radio" name="pay_gateway" value="MoMo Sandbox"> <strong>Ví điện tử MoMo</strong>
       </label>
+      <label style="flex:1;min-width:140px;padding:10px;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;">
+        <input type="radio" name="pay_gateway" value="PayPal Sandbox"> <strong>PayPal Sandbox</strong>
+      </label>
     </div>
     <button type="button" id="btn-open-gateway" class="btn btn-primary" style="width:100%;padding:12px;font-size:15px;">
       Tiến hành thanh toán qua Cổng Sandbox
@@ -139,6 +142,11 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("gw-amount").textContent = finalAmount.toLocaleString("vi-VN") + "đ";
     document.getElementById("gw-checksum").textContent = checksum;
 
+    if (gateway === "PayPal Sandbox") {
+      document.getElementById("bookingForm")?.requestSubmit();
+      return;
+    }
+
     modal.style.display = "flex";
   });
 
@@ -181,4 +189,37 @@ document.addEventListener("DOMContentLoaded", () => {
     handleCallback("failed", "51", "Giao dịch thất bại do thẻ/tài khoản không đủ số dư");
   document.getElementById("btn-sim-cancel").onclick = () =>
     handleCallback("cancelled", "24", "Khách hàng hủy giao dịch");
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const params = new URLSearchParams(window.location.search);
+  const paypalStatus = params.get("paypal");
+  if (!paypalStatus) return;
+
+  const banner = document.getElementById("payment-result-banner");
+  const localOrderId = params.get("localOrderId");
+  if (localOrderId) {
+    const orders = getOrdersHistory();
+    const order = orders.find((item) => item.orderId === localOrderId);
+    if (order) {
+      order.paymentStatus = paypalStatus === "success" ? "Đã thanh toán" : "Thanh toán không hoàn tất";
+      order.gateway = "PayPal Sandbox";
+      saveOrderHistory(order);
+    }
+  }
+
+  if (!banner) return;
+  if (paypalStatus === "success") {
+    banner.innerHTML = `<div style="padding:12px;border-radius:8px;background:#dcfce7;color:#166534;font-weight:600;">
+      Thanh toán PayPal Sandbox thành công${localOrderId ? ` cho đơn ${localOrderId}` : ""}.
+    </div>`;
+  } else if (paypalStatus === "cancelled") {
+    banner.innerHTML = `<div style="padding:12px;border-radius:8px;background:#f1f5f9;color:#475569;font-weight:600;">
+      Giao dịch PayPal Sandbox đã bị hủy.
+    </div>`;
+  } else {
+    banner.innerHTML = `<div style="padding:12px;border-radius:8px;background:#fee2e2;color:#991b1b;font-weight:600;">
+      Không thể hoàn tất thanh toán PayPal Sandbox. Mã đơn: ${localOrderId || "Không xác định"}.
+    </div>`;
+  }
 });
