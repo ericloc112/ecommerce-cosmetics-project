@@ -638,7 +638,10 @@ bookingForm.addEventListener("submit", async event => {
                     standee: Number($("tvAddonQty_standee")?.value || 0)
                 },
                 includeVat: $("tvVatCheckbox")?.checked !== false,
-                voucherCode: getAppliedVoucherCode()
+                voucherCode: getAppliedVoucherCode(),
+                paymentMethodCode: document.querySelector('input[name="pay_gateway"]:checked')?.value === "PayPal Sandbox"
+                    ? "paypal"
+                    : null
             })
         });
         const result = await response.json();
@@ -646,15 +649,43 @@ bookingForm.addEventListener("submit", async event => {
             throw new Error(result.error || "Không thể tạo đơn đặt tiệc.");
         }
 
+        removeSubmittedCartItems();
+        $("totalPrice").textContent = formatCurrency(Number(result.order.total_amount));
+
+        if (document.querySelector('input[name="pay_gateway"]:checked')?.value === "PayPal Sandbox") {
+            submitButton.textContent = "Đang chuyển đến PayPal...";
+            const paypalResponse = await fetch("/api/paypal/create-order", {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    amountVnd: Number(result.order.total_amount),
+                    localOrderId: result.order.order_code
+                })
+            });
+            const paypalResult = await paypalResponse.json();
+            if (!paypalResponse.ok) {
+                showBookingSubmitMessage(
+                    `Đơn đã được lưu với trạng thái thanh toán pending. Không thể chuyển đến PayPal: ${paypalResult.error || "Lỗi kết nối."}`,
+                    true
+                );
+                submitButton.disabled = false;
+                submitButton.textContent = "Đặt tiệc";
+                return;
+            }
+            window.location.assign(paypalResult.approveUrl);
+            return;
+        }
+
         showBookingSubmitMessage(
             `Đặt tiệc thành công. Mã đơn: ${result.order.order_code}. Tổng thanh toán: ${formatCurrency(Number(result.order.total_amount))}.`
         );
-        removeSubmittedCartItems();
-        $("totalPrice").textContent = formatCurrency(Number(result.order.total_amount));
     } catch (error) {
         showBookingSubmitMessage(error.message || "Không thể kết nối máy chủ để lưu đơn.", true);
     } finally {
-        submitButton.disabled = false;
+        if (!document.querySelector('input[name="pay_gateway"]:checked')?.value?.includes("PayPal")) {
+            submitButton.disabled = false;
+        }
     }
 });
 

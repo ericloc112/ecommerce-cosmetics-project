@@ -209,7 +209,8 @@ async function loadSessionBadge() {
     adminState.currentUserId = data.user?.id ?? null;
     const rolePill = document.getElementById("admin-current-role");
     if (rolePill && data.user?.role) {
-      rolePill.textContent = `Role: ${data.user.role}`;
+      const roleLabels = { admin: "Quản trị viên", manager: "Quản lý", staff: "Nhân viên" };
+      rolePill.textContent = roleLabels[data.user.role] || "Tài khoản quản trị";
     }
     const addCustomerForm = document.getElementById("form-add-customer");
     if (addCustomerForm) addCustomerForm.style.display = adminState.currentRole === "admin" ? "grid" : "none";
@@ -221,8 +222,8 @@ async function loadSessionBadge() {
 
 function applyRoleMenuVisibility(role) {
   const allowedPanels = {
-    admin: ["admin-customers", "admin-orders", "admin-categories", "admin-shipments", "admin-payment-methods", "admin-vouchers", "admin-products", "admin-services", "admin-data", "admin-users"],
-    manager: ["admin-customers", "admin-orders", "admin-categories", "admin-shipments", "admin-payment-methods", "admin-vouchers", "admin-products", "admin-services"],
+    admin: ["admin-dashboard", "admin-customers", "admin-orders", "admin-categories", "admin-shipments", "admin-payment-methods", "admin-vouchers", "admin-products", "admin-services", "admin-data", "admin-users"],
+    manager: ["admin-dashboard", "admin-customers", "admin-orders", "admin-categories", "admin-shipments", "admin-payment-methods", "admin-vouchers", "admin-products", "admin-services"],
     staff: ["admin-orders", "admin-customers"]
   };
   const visible = allowedPanels[role] || [];
@@ -238,8 +239,15 @@ function applyRoleMenuVisibility(role) {
     const panel = document.getElementById(visible[0]);
     const button = document.querySelector(`.tv-nav-btn[data-panel="${visible[0]}"]`);
     panel?.classList.add("is-active");
-    button?.classList.add("is-active");
+    const heading = panel?.querySelector(".panel-head h3");
+    if (heading) document.getElementById("tv-active-title").textContent = heading.textContent;
   }
+  document.querySelectorAll(".tv-nav-btn[data-panel]").forEach((button) => {
+    const isActive = button.dataset.panel === document.querySelector(".admin-panel.is-active")?.id;
+    button.classList.toggle("is-active", isActive);
+    if (isActive) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
 }
 
 async function loadCustomers() {
@@ -348,7 +356,7 @@ async function loadOrders() {
     tbody.replaceChildren();
 
     if (!orders.length) {
-      renderEmptyRow(tbody, 10, "Chưa có đơn hàng trên Supabase.");
+      renderEmptyRow(tbody, 11, "Chưa có đơn hàng trên Supabase.");
       setStatus("orders-status", "");
       return;
     }
@@ -356,15 +364,24 @@ async function loadOrders() {
     orders.forEach((order) => {
       const row = document.createElement("tr");
 
+      const codeCell = document.createElement("td");
+      const orderCodeLink = document.createElement("a");
+      orderCodeLink.href = `#order-detail-${encodeURIComponent(order.id)}`;
+      orderCodeLink.textContent = order.order_code || "—";
+      orderCodeLink.style.cssText = "color:#8b1e24;font-weight:700;text-decoration:underline;";
+      orderCodeLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        openAdminOrderDetail(order);
+      });
+      codeCell.appendChild(orderCodeLink);
+
       const customerCell = document.createElement("td");
-      const orderCode = document.createElement("div");
-      orderCode.textContent = order.order_code;
       const customerName = document.createElement("strong");
       customerName.textContent = order.customer?.full_name || order.customer?.username || "Khách hàng";
       const customerEmail = document.createElement("small");
       customerEmail.textContent = order.customer?.email || "";
-      customerCell.append(orderCode, customerName, document.createElement("br"), customerEmail);
-      row.appendChild(customerCell);
+      customerCell.append(customerName, document.createElement("br"), customerEmail);
+      row.append(codeCell, customerCell);
 
       const eventDate = order.event_date
         ? new Date(`${order.event_date}T00:00:00`).toLocaleDateString("vi-VN")
@@ -395,9 +412,12 @@ async function loadOrders() {
       const total = document.createElement("strong");
       total.textContent = `Tổng: ${formatCurrency(order.total_amount)}`;
       amountCell.append(subtotal, discount, total);
-      row.insertBefore(createCell(order.shipment_description || order.shipment_type || "—"), amountCell);
-      row.insertBefore(createCell(order.payment_method ? `${order.payment_method.name} (${order.payment_method.code})` : "—"), amountCell);
-      row.append(amountCell, createCell(order.payment_status));
+      row.append(
+        createCell(order.shipment_description || order.shipment_type || "—"),
+        createCell(order.payment_method ? `${order.payment_method.name} (${order.payment_method.code})` : "—"),
+        amountCell,
+        createCell(order.payment_status)
+      );
 
       const actionCell = document.createElement("td");
       const select = createOrderStatusSelect(order.order_status);
@@ -426,6 +446,48 @@ async function loadOrders() {
   } catch (error) {
     setStatus("orders-status", error.message, true);
   }
+}
+
+function escapeAdminHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function openAdminOrderDetail(order) {
+  const backdrop = document.getElementById("admin-order-detail-backdrop");
+  const title = document.getElementById("admin-order-detail-title");
+  const content = document.getElementById("admin-order-detail-content");
+  if (!backdrop || !title || !content) return;
+
+  title.textContent = `Chi tiết đơn hàng ${order.order_code || ""}`;
+  const eventDate = order.event_date
+    ? new Date(`${order.event_date}T00:00:00`).toLocaleDateString("vi-VN")
+    : "—";
+  const items = Array.isArray(order.order_items) ? order.order_items : [];
+  content.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+      <div><strong>Khách hàng</strong><br>${escapeAdminHtml(order.customer?.full_name || order.customer?.username || "—")}</div>
+      <div><strong>Email</strong><br>${escapeAdminHtml(order.customer?.email || "—")}</div>
+      <div><strong>Sự kiện</strong><br>${escapeAdminHtml(eventDate)} · ${escapeAdminHtml(order.setup_time_slot || "—")}</div>
+      <div><strong>Địa điểm</strong><br>${escapeAdminHtml([order.event_address, order.district].filter(Boolean).join(", ") || "—")}</div>
+      <div><strong>Số khách</strong><br>${escapeAdminHtml(order.guest_count)}</div>
+      <div><strong>Trạng thái thanh toán</strong><br>${escapeAdminHtml(order.payment_status || "—")}</div>
+      <div><strong>Trạng thái đơn</strong><br>${escapeAdminHtml(order.order_status || "—")}</div>
+      <div><strong>Tổng thanh toán</strong><br>${escapeAdminHtml(formatCurrency(order.total_amount))}</div>
+    </div>
+    <h3 style="margin:20px 0 8px;color:#8b1e24;">Món & gói</h3>
+    ${items.length
+      ? `<ul style="margin:0;padding-left:20px;">${items.map((item) =>
+        `<li>${escapeAdminHtml(item.service_name)} — ${escapeAdminHtml(item.package_name)} × ${escapeAdminHtml(item.quantity)}</li>`
+      ).join("")}</ul>`
+      : "<p>Chưa có chi tiết món.</p>"}
+    ${order.notes ? `<h3 style="margin:20px 0 8px;color:#8b1e24;">Ghi chú</h3><p>${escapeAdminHtml(order.notes)}</p>` : ""}
+  `;
+  backdrop.style.display = "block";
 }
 
 function renderCategoriesTable() {
@@ -964,6 +1026,7 @@ function openServiceDrawer(service = null) {
         <input id="svc-image-file" type="file" accept="image/jpeg,image/png,image/webp" style="flex:1;min-width:180px;">
         <button type="button" class="btn btn-outline" id="svc-clear-image">Đặt lại ảnh</button>
       </div>
+      <p class="tv-hint" id="svc-image-storage-path">Ảnh tải lên sẽ được xếp theo danh mục đã chọn.</p>
       <input id="svc-image-url" maxlength="500" value="${escapeAttr(service?.image_url || FALLBACK_IMAGE)}" placeholder="images/hero.jpg">
       <input id="svc-image-alt" maxlength="160" value="${escapeAttr(meta.image_alt || "")}" placeholder="Alt text mô tả ảnh">
       <div class="tv-preview-wrap"><img id="svc-preview" src="${escapeAttr(service?.image_url || FALLBACK_IMAGE)}" alt="Preview"></div>
@@ -999,6 +1062,7 @@ function openServiceDrawer(service = null) {
     fileInput.value = "";
     urlInput.value = FALLBACK_IMAGE;
     preview.src = FALLBACK_IMAGE;
+    document.getElementById("svc-image-storage-path").textContent = "Ảnh tải lên sẽ được xếp theo danh mục đã chọn.";
   });
   fileInput.addEventListener("change", async () => {
     const file = fileInput.files?.[0];
@@ -1008,22 +1072,27 @@ function openServiceDrawer(service = null) {
       fileInput.value = "";
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      showToast("Dung lượng ảnh tối đa 5MB.", true);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      showToast("Dung lượng ảnh tối đa 2MB.", true);
       fileInput.value = "";
       return;
     }
     try {
       const formData = new FormData();
       formData.append("image", file);
+      formData.append("scope", "services");
+      formData.append("category_id", document.getElementById("svc-category").value);
       const response = await fetch("/api/admin/upload-image", { method: "POST", body: formData, credentials: "include" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Không thể tải ảnh.");
       urlInput.value = result.url;
       preview.src = result.url;
-      showToast("Đã tải ảnh lên.");
+      document.getElementById("svc-image-storage-path").textContent = `Đã lưu tại: ${result.path}`;
+      fileInput.value = "";
+      showToast("Đã tải ảnh lên Storage.");
     } catch (err) {
       showToast(err.message, true);
+      fileInput.value = "";
     }
   });
   document.getElementById("svc-price-from").addEventListener("input", updateDrawerPriceHint);
@@ -1464,6 +1533,9 @@ function closeProductForm() {
 async function reloadAll() {
   await loadSessionBadge();
   const tasks = [loadOrders()];
+  if (adminState.currentRole === "admin" || adminState.currentRole === "manager") {
+    tasks.push(window.loadAdminDashboard());
+  }
   if (adminState.currentRole === "admin" || adminState.currentRole === "manager") tasks.push(loadCustomers());
   if (adminState.currentRole === "staff") tasks.push(loadCustomers());
   if (adminState.currentRole === "admin" || adminState.currentRole === "manager") {
@@ -1475,19 +1547,34 @@ async function reloadAll() {
 
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("product-image-file")?.addEventListener("change", async (event) => {
-    const file = event.target.files?.[0];
+    const fileInput = event.currentTarget;
+    const file = fileInput.files?.[0];
     if (!file) return;
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setStatus("products-status", "Chỉ hỗ trợ JPG, PNG hoặc WebP.", true);
+      fileInput.value = "";
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setStatus("products-status", "Dung lượng ảnh tối đa 2MB.", true);
+      fileInput.value = "";
+      return;
+    }
     const formData = new FormData();
     formData.append("image", file);
+    formData.append("scope", "products");
+    formData.append("category", document.getElementById("product-category").value.trim());
     setStatus("products-status", "Đang tải ảnh lên...");
     try {
       const response = await fetch("/api/admin/upload-image", { method: "POST", body: formData, credentials: "include" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Không thể tải ảnh.");
       document.getElementById("product-image").value = result.url;
-      setStatus("products-status", "Đã tải ảnh lên.");
+      setStatus("products-status", `Đã tải ảnh lên: ${result.path}`);
+      fileInput.value = "";
     } catch (error) {
       setStatus("products-status", error.message, true);
+      fileInput.value = "";
     }
   });
   document.getElementById("form-add-voucher")?.addEventListener("submit", async (event) => {
@@ -1678,6 +1765,14 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("tv-drawer-form")?.addEventListener("submit", handleDrawerSubmit);
   document.getElementById("td-close")?.addEventListener("click", () => {
     document.getElementById("tv-detail-backdrop").style.display = "none";
+  });
+  document.getElementById("admin-order-detail-close")?.addEventListener("click", () => {
+    document.getElementById("admin-order-detail-backdrop").style.display = "none";
+  });
+  document.getElementById("admin-order-detail-backdrop")?.addEventListener("click", (event) => {
+    if (event.target.id === "admin-order-detail-backdrop") {
+      event.currentTarget.style.display = "none";
+    }
   });
   document.getElementById("admin-refresh")?.addEventListener("click", reloadAll);
 
